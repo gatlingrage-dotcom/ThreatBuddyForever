@@ -93,19 +93,19 @@ local function FindSkinnableObject()
     if Minimap and Minimap.GetWidth and C_TooltipInfo and C_TooltipInfo.GetMinimapMouseover then
         local minimapWidth = Minimap:GetWidth()
         local minimapHeight = Minimap:GetHeight()
-        local step = 15  -- probe spacing in minimap pixels
+        local step = 3  -- very fine grid for detecting objects at center
         local scale = Minimap:GetEffectiveScale()
         local left = Minimap:GetLeft()
         local bottom = Minimap:GetBottom()
         
         -- Resource keywords to search for
         local resourceKeywords = {
-            "herb", "ore", "vein", "deposit", "flower", "node",
+            "herb", "ore", "vein", "deposit", "flower", "node", "plant",
             "mining", "herbalism", "skinning", "fish", "treasure",
-            "quest", "objective", "interact", "clickable"
+            "quest", "objective", "interact", "clickable", "gather", "rich"
         }
         
-        -- Scan grid of minimap points
+        -- Scan grid of minimap points (fine enough to catch centered objects)
         for x = 0, minimapWidth, step do
             for y = 0, minimapHeight, step do
                 -- Position cursor at this minimap point
@@ -125,17 +125,17 @@ local function FindSkinnableObject()
                                     local screenY = bottom + y
                                     
                                     -- Calculate distance from screen center
-                                    local centerX = UIParent:GetWidth() / 2
-                                    local centerY = UIParent:GetHeight() / 2
-                                    local dx = centerX - screenX
-                                    local dy = centerY - screenY
+                                    local centerScreenX = UIParent:GetWidth() / 2
+                                    local centerScreenY = UIParent:GetHeight() / 2
+                                    local dx = centerScreenX - screenX
+                                    local dy = centerScreenY - screenY
                                     local distance = math.sqrt(dx * dx + dy * dy)
                                     
                                     if distance < closestDistance then
                                         closestDistance = distance
                                         closestObject = { x = screenX, y = screenY, name = text }
                                     end
-                                    break  -- Found a match, move to next point
+                                    break  -- Found a match for this point
                                 end
                             end
                         end
@@ -144,10 +144,12 @@ local function FindSkinnableObject()
             end
         end
         
-        return closestObject
+        if closestObject then
+            return closestObject
+        end
     end
     
-    -- Fallback to texture-based detection if tooltip API unavailable
+    -- Fallback to texture-based detection if tooltip API unavailable or no results
     local centerX = UIParent:GetWidth() / 2
     local centerY = UIParent:GetHeight() / 2
     

@@ -88,43 +88,64 @@ local function FindSkinnableObject()
     local closestObject = nil
     local closestDistance = 200
     
-    -- Try the superior tooltip-based detection method (like ProfessionMaster)
-    -- by probing points on the minimap and reading their tooltips
+    -- Try to detect world objects using GameTooltip (most reliable method)
+    -- When hovering over gathering nodes, the game automatically shows the tooltip
+    if GameTooltipTextLeft1 then
+        local tooltipText = GameTooltipTextLeft1:GetText()
+        if tooltipText then
+            tooltipText = tostring(tooltipText):lower()
+            
+            -- Resource keywords to search for in world tooltips
+            local resourceKeywords = {
+                "herb", "ore", "vein", "deposit", "flower", "node", "plant",
+                "mining", "herbalism", "skinning", "fish", "treasure",
+                "quest", "objective", "interact", "clickable", "gather", "rich"
+            }
+            
+            -- Check if any keyword matches
+            for _, keyword in ipairs(resourceKeywords) do
+                if string.find(tooltipText, keyword) then
+                    -- Resource detected! Position wisp at screen center
+                    closestObject = {
+                        x = UIParent:GetWidth() / 2,
+                        y = UIParent:GetHeight() / 2,
+                        name = tooltipText
+                    }
+                    return closestObject
+                end
+            end
+        end
+    end
+    
+    -- Fallback: Try the minimap tooltip-based detection (for tracked resources)
     if Minimap and Minimap.GetWidth and C_TooltipInfo and C_TooltipInfo.GetMinimapMouseover then
         local minimapWidth = Minimap:GetWidth()
         local minimapHeight = Minimap:GetHeight()
-        local step = 3  -- very fine grid for detecting objects at center
+        local step = 5
         local scale = Minimap:GetEffectiveScale()
         local left = Minimap:GetLeft()
         local bottom = Minimap:GetBottom()
         
-        -- Resource keywords to search for
         local resourceKeywords = {
             "herb", "ore", "vein", "deposit", "flower", "node", "plant",
             "mining", "herbalism", "skinning", "fish", "treasure",
             "quest", "objective", "interact", "clickable", "gather", "rich"
         }
         
-        -- Scan grid of minimap points (fine enough to catch centered objects)
         for x = 0, minimapWidth, step do
             for y = 0, minimapHeight, step do
-                -- Position cursor at this minimap point
                 Minimap:UpdateMouseoverAtPoint((left + x) * scale, (bottom + y) * scale)
                 
-                -- Read tooltip data
                 local tooltipData = C_TooltipInfo.GetMinimapMouseover()
                 if tooltipData and tooltipData.lines then
                     for _, line in ipairs(tooltipData.lines) do
                         if line.leftText then
                             local text = tostring(line.leftText):lower()
-                            -- Check if any resource keyword matches
                             for _, keyword in ipairs(resourceKeywords) do
                                 if string.find(text, keyword) then
-                                    -- Convert minimap coordinates to screen coordinates
                                     local screenX = left + x
                                     local screenY = bottom + y
                                     
-                                    -- Calculate distance from screen center
                                     local centerScreenX = UIParent:GetWidth() / 2
                                     local centerScreenY = UIParent:GetHeight() / 2
                                     local dx = centerScreenX - screenX
@@ -135,7 +156,7 @@ local function FindSkinnableObject()
                                         closestDistance = distance
                                         closestObject = { x = screenX, y = screenY, name = text }
                                     end
-                                    break  -- Found a match for this point
+                                    break
                                 end
                             end
                         end

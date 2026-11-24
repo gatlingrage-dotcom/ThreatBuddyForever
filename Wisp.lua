@@ -95,7 +95,8 @@ local function ScanForNearbyObjects()
     -- Try GameTooltip first (if currently hovering)
     if GameTooltipTextLeft1 then
         local tooltipText = GameTooltipTextLeft1:GetText()
-        if tooltipText then
+        -- Check if it's a secret value - if so, skip
+        if tooltipText and not (issecretvalue and issecretvalue(tooltipText)) then
             tooltipText = tostring(tooltipText):lower()
             
             local resourceKeywords = {
@@ -139,7 +140,7 @@ local function ScanForNearbyObjects()
                 local tooltipData = C_TooltipInfo.GetMinimapMouseover()
                 if tooltipData and tooltipData.lines then
                     for _, line in ipairs(tooltipData.lines) do
-                        if line.leftText then
+                        if line.leftText and not (issecretvalue and issecretvalue(line.leftText)) then
                             local text = tostring(line.leftText):lower()
                             for _, keyword in ipairs(resourceKeywords) do
                                 if string.find(text, keyword) then

@@ -294,7 +294,8 @@ local function UpdateMainWisp(elapsed, db)
         if highestThreatWidget then
             local combatSize = (db.wispCombatSize or 250) * 1.5
             mainWisp:ClearAllPoints()
-            mainWisp:SetPoint("CENTER", highestThreatWidget, "CENTER", -100, 0)
+            -- Position wisp below and to the left of the threat widget with more separation
+            mainWisp:SetPoint("CENTER", highestThreatWidget, "CENTER", -150, -100)
             ShowWisp(mainWisp, combatSize)
         else
             HideWisp(mainWisp)

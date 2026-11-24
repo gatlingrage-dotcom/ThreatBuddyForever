@@ -2,47 +2,36 @@ local ADDON_NAME, addonTable = ...
 
 -- HOT PATH CACHING: Cache local engine pointers to boost frame rendering speeds
 local UnitExists, UnitIsDead, UnitCanAttack = UnitExists, UnitIsDead, UnitCanAttack
-local UnitThreatSituation, UnitClass, UnitIsUnit = UnitThreatSituation, UnitClass, UnitIsUnit
-local GetTime, math_max, math_floor, type, pairs, next = GetTime, math.max, math.floor, type, pairs, next
+local UnitThreatSituation, UnitDetailedThreatSituation = UnitThreatSituation, UnitDetailedThreatSituation
+local UnitClass, UnitIsUnit = UnitClass, UnitIsUnit
+local GetTime, math_max, math_min, math_floor, type, pairs, next = GetTime, math.max, math.min, math.floor, type, pairs, next
 local IsInGroup, IsInRaid, InCombatLockdown, PlaySound = IsInGroup, IsInRaid, InCombatLockdown, PlaySound
 local string_find, type = string.find, type
 
 local UpdateSingleWidgetData
--- DYNAMIC OFFTARGET ESTIMATION MATRIX
-local function EstimateFluidOffTargetThreat(unit, currentStatus)
-    if currentStatus == 3 then return 100
-    elseif currentStatus == 2 then return 90
-    elseif currentStatus == 1 then return 75 end
-    
-    local highestGroupStatus = 0
-    if UnitExists("pet") then 
-        highestGroupStatus = math_max(highestGroupStatus, UnitThreatSituation("pet", unit) or 0) 
+local function SetSignalWidgetScale(frame, scale)
+    if addonTable.SetSignalWidgetScale then
+        addonTable.SetSignalWidgetScale(frame, scale)
+    else
+        frame:SetScale(scale)
     end
-    
-    if IsInGroup() or IsInRaid() then
-        for i = 1, 4 do
-            if UnitExists("party" .. i) then 
-                highestGroupStatus = math_max(highestGroupStatus, UnitThreatSituation("party" .. i) or 0) 
-            end
-            if UnitExists("partypet" .. i) then 
-                highestGroupStatus = math_max(highestGroupStatus, UnitThreatSituation("partypet" .. i) or 0) 
-            end
-        end
-        if IsInRaid() then
-            for i = 1, 40 do 
-                if UnitExists("raid" .. i) then 
-                    highestGroupStatus = math_max(highestGroupStatus, UnitThreatSituation("raid" .. i) or 0) 
-                end 
-            end
-        end
-    end
-    
-    if highestGroupStatus == 3 then return nil
-    elseif highestGroupStatus == 2 or highestGroupStatus == 1 then return 55 end
-    return 20 
 end
--- HIGH-SPEED TEXTURE & COLOR INTERPOLATOR (V8.0.0 - SINGLE-LINE ARRAY EXTRACTION)
-UpdateSingleWidgetData = function(frame, unit)
+
+-- Minimum distance from the nameplate; the Lateral Distance slider adds to it
+addonTable.BaseOffset = 50
+
+local function ReadThreatNumber(value)
+    if issecretvalue and issecretvalue(value) then return nil end
+    if type(value) == "number" then return value end
+end
+
+local function IsPlayerTank()
+    if addonTable.IsPlayerTank and addonTable.IsPlayerTank() then return true end
+    return UnitGroupRolesAssigned and UnitGroupRolesAssigned("player") == "TANK" or false
+end
+
+-- HIGH-SPEED TEXTURE & COLOR INTERPOLATOR (V8.1.0 - AGGRO LOSS SCALING)
+UpdateSingleWidgetData = function(frame, unit, context)
     local isTestFrame = (unit == "test")
     if not isTestFrame then
         if not UnitExists(unit) or UnitIsDead(unit) or not UnitCanAttack("player", unit) then 
@@ -50,114 +39,102 @@ UpdateSingleWidgetData = function(frame, unit)
         end
     end
     
-    local currentDB = addonTable.GetDB()
-    local activeTexture = addonTable.GetActiveTexture()
+    local currentDB = context and context.db or addonTable.GetDB()
+    local activeTexture
+    local playerIsTank
+    if context then
+        activeTexture = context.texture
+        playerIsTank = context.playerIsTank
+    else
+        activeTexture = addonTable.GetActiveTexture()
+        playerIsTank = IsPlayerTank()
+    end
     
-    local status = 0
-    local rawThreatPercentage = 0
+    local status
+    local rawThreatPercentage
+    local protectedThreatPercentage
+    local hasProtectedThreatPercentage = false
     if not isTestFrame then
-        local rawStatus, rawPercent = UnitThreatSituation("player", unit)
-        if rawStatus then
-            status = tonumber(rawStatus) or 0
-            rawThreatPercentage = tonumber(rawPercent) or 0
+        if UnitDetailedThreatSituation then
+            local _, detailedStatus, scaledPercent = UnitDetailedThreatSituation("player", unit)
+            status = ReadThreatNumber(detailedStatus)
+            if issecretvalue and issecretvalue(scaledPercent) then
+                protectedThreatPercentage = scaledPercent
+                hasProtectedThreatPercentage = true
+            else
+                rawThreatPercentage = ReadThreatNumber(scaledPercent)
+            end
+            if status == nil then
+                status = ReadThreatNumber(UnitThreatSituation("player", unit))
+            end
+        else
+            status = ReadThreatNumber(UnitThreatSituation("player", unit))
         end
     else
         status = 1
         rawThreatPercentage = 50
+        if frame.tankTest == "secure" then
+            playerIsTank, status, rawThreatPercentage = true, 3, 100
+        elseif frame.tankTest == "warning" then
+            playerIsTank, status, rawThreatPercentage = true, 1, 80
+        elseif frame.tankTest == "lost" then
+            playerIsTank, status, rawThreatPercentage = true, 0, 50
+        end
     end
     
     -- Establish native threat color values directly
     local displayColor = { 1.00, 0.55, 0.00 } -- Default Warning Amber
 
-    local isTaunted = false
-    local isTargetingPlayer = false
-    if not isTestFrame then
+    local isTargetingGroupMember = false
+    if isTestFrame and frame.tankTest == "lost" then
+        isTargetingGroupMember = true
+    end
+    if playerIsTank and not isTestFrame then
         local targetToken = unit .. "target"
         if UnitExists(targetToken) then
-            local success, isTargetingMe, isTargetingTeam = pcall(function()
-                if UnitIsUnit("player", targetToken) then
-                    return true, false
-                elseif status == 0 and not UnitIsUnit("pet", targetToken) then
-                    if addonTable.IsUnitEngagedWithMyGroup(unit) then
-                        return false, true
-                    end
-                end
-                return false, false
-            end)
-            
-            if success then
-                if isTargetingMe then isTargetingPlayer = true end
-                if isTargetingTeam then isTaunted = true end
-            end
+            local success, isTargetingGroup = pcall(addonTable.IsUnitTargetingGroupMember, unit)
+            if success and isTargetingGroup then isTargetingGroupMember = true end
         end
     end
 
     local isCurrentTarget = isTestFrame
     if not isTestFrame then isCurrentTarget = UnitIsUnit(unit, "target") end
-    
+
+    -- Emphasize mobs attacking teammates when the player is a tank but lacks top threat.
+    local tankLostAggro = playerIsTank and isTargetingGroupMember and status ~= nil and (status < 3)
+
+    -- DYNAMIC SIZE SCALE LAYER: Automatically grows 40% larger if you lose aggro!
     local currentScale = currentDB.widgetScale or 1.0
-    if isCurrentTarget and currentDB.highlightTarget then
-        frame:SetScale(currentScale * (currentDB.targetScale or 1.35))
+    if tankLostAggro then
+        SetSignalWidgetScale(frame, currentScale * (currentDB.targetScale or 1.35) * 1.40)
+        frame.text:SetFont(STANDARD_TEXT_FONT, 14, "THICKOUTLINE")
+    elseif isCurrentTarget and currentDB.highlightTarget then
+        SetSignalWidgetScale(frame, currentScale * (currentDB.targetScale or 1.35))
         frame.text:SetFont(STANDARD_TEXT_FONT, 12, "THICKOUTLINE")
     else
-        frame:SetScale(currentScale) 
+        SetSignalWidgetScale(frame, currentScale)
         frame.text:SetFont(STANDARD_TEXT_FONT, 11, "OUTLINE")
     end
 
-    local playerIsTank = false
-    if addonTable.IsPlayerTank and addonTable.IsPlayerTank() then
-        playerIsTank = true
-    else
-        local assignedRole = UnitGroupRolesAssigned and UnitGroupRolesAssigned("player")
-        if assignedRole == "TANK" then playerIsTank = true end
-    end
-
-    local targetPercent = 0
-    if isTestFrame then
-        targetPercent = 50
-    else
-        if rawThreatPercentage > 0 then
-            targetPercent = math_floor(rawThreatPercentage)
-            if isTargetingPlayer or status == 3 then
-                if targetPercent < 100 then targetPercent = 100 end
-            end
+    local finalDisplayValue
+    if rawThreatPercentage ~= nil then
+        local targetPercent = math_max(0, math_min(100, rawThreatPercentage))
+        if frame.currentThreatDisplayValue == nil then frame.currentThreatDisplayValue = targetPercent end
+        local diff = targetPercent - frame.currentThreatDisplayValue
+        if (diff > 0.5 or diff < -0.5) then
+            frame.currentThreatDisplayValue = frame.currentThreatDisplayValue + (diff * 0.40)
         else
-            if isTargetingPlayer or status == 3 then
-                targetPercent = 100
-            elseif status == 2 then
-                targetPercent = 90
-            elseif status == 1 then
-                targetPercent = 75
-            else
-                local estimatedBase = EstimateFluidOffTargetThreat(unit, status)
-                if estimatedBase then 
-                    targetPercent = estimatedBase
-                else
-                    local now = GetTime()
-                    if not frame.combatStartTime then frame.combatStartTime = now end
-                    local duration = now - frame.combatStartTime
-                    local timeFactor = (duration / 12)
-                    if timeFactor > 1 then timeFactor = 1 end
-                    targetPercent = math_floor(15 + (timeFactor * 57))
-                end
-            end
+            frame.currentThreatDisplayValue = targetPercent
         end
+        finalDisplayValue = math_floor(frame.currentThreatDisplayValue)
+    else
+        frame.currentThreatDisplayValue = nil
+        displayColor = { 0.75, 0.75, 0.75 }
     end
 
-    if not frame.currentThreatDisplayValue then frame.currentThreatDisplayValue = targetPercent end
-    local diff = targetPercent - frame.currentThreatDisplayValue
-    if (diff > 0.5 or diff < -0.5) then 
-        frame.currentThreatDisplayValue = frame.currentThreatDisplayValue + (diff * 0.20)
-    else 
-        frame.currentThreatDisplayValue = targetPercent 
-    end
-    local finalDisplayValue = math_floor(frame.currentThreatDisplayValue)
-
-    -- Assign direct colors arrays cleanly
-    if not isTestFrame then
-        if playerIsTank and isTaunted then 
-            displayColor = { 0.00, 0.85, 1.00 } -- Taunt Blue (TANK ONLY)
-        elseif playerIsTank then
+    -- Assign direct colors arrays cleanly with persistence overrides
+    if (not isTestFrame or frame.tankTest) and finalDisplayValue ~= nil then
+        if playerIsTank then
             if status == 3 or finalDisplayValue >= 100 then displayColor = { 0.10, 0.85, 0.10 } -- Good Green
             elseif status == 1 or status == 2 or finalDisplayValue >= 75 then displayColor = { 1.00, 0.55, 0.00 } -- Warn Amber
             else displayColor = { 1.00, 0.10, 0.10 } end -- Bad Red
@@ -168,14 +145,16 @@ UpdateSingleWidgetData = function(frame, unit)
         end
     end
 
-    if playerIsTank and isTaunted then 
-        frame.text:SetText(addonTable.SafeGetText("STATUS_TAUNT")) 
-    else 
-        frame.text:SetText(finalDisplayValue .. "%") 
+    if finalDisplayValue ~= nil then
+        frame.text:SetText(finalDisplayValue .. "%")
+    elseif hasProtectedThreatPercentage then
+        frame.text:SetFormattedText("%.0f%%", protectedThreatPercentage)
+    else
+        frame.text:SetText("--")
     end
 
     if not isTestFrame and status and addonTable.TriggerThreatAudioAlert then
-        addonTable.TriggerThreatAudioAlert(unit, status)
+        addonTable.TriggerThreatAudioAlert(unit, status, currentDB, playerIsTank)
     end
 
     -- ===========================================================================
@@ -184,11 +163,8 @@ UpdateSingleWidgetData = function(frame, unit)
     local masterTextAlpha = currentDB.widgetAlpha or 1.0
     local iconAlphaSliderValue = currentDB.colorAlpha or 1.0
 
-    -- FIXED: Unpack explicit indexing layers correctly to protect math channels
-    local r = 1
-    local g = 1
-    local b = 1
-    
+    -- Extract numerical parameters cleanly to secure indexing
+    local r, g, b = 1, 1, 1
     if type(displayColor) == "table" and #displayColor >= 3 then
         r = displayColor[1]
         g = displayColor[2]
@@ -200,11 +176,23 @@ UpdateSingleWidgetData = function(frame, unit)
         b = fallbackColor[3]
     end
 
-    -- 1. TEXT LAYER: Only influenced by the Master Threat Opacity slider tracking channel
-    frame.text:SetTextColor(r, g, b, 1.0)
+    -- A protected percentage can still use an accessible threat status for text color.
+    local textR, textG, textB = r, g, b
+    if hasProtectedThreatPercentage and status ~= nil then
+        if status == 3 then
+            if playerIsTank then textR, textG, textB = 0.10, 0.85, 0.10
+            else textR, textG, textB = 1.00, 0.10, 0.10 end
+        elseif status == 1 or status == 2 then
+            textR, textG, textB = 1.00, 0.55, 0.00
+        elseif status == 0 then
+            if playerIsTank then textR, textG, textB = 1.00, 0.10, 0.10
+            else textR, textG, textB = 0.10, 0.85, 0.10 end
+        end
+    end
+    frame.text:SetTextColor(textR, textG, textB, 1.0)
     frame.text:SetAlpha(masterTextAlpha)
 
-    -- 2. DUAL-CHANNEL ICON LAYER MATRIX RESOLVER:
+    -- 2. DUAL-CHANNEL ICON LAYER MATRIX RESOLVER
     if activeTexture then
         local correctedTexture = tonumber(activeTexture) or activeTexture
         
@@ -214,7 +202,6 @@ UpdateSingleWidgetData = function(frame, unit)
         inactiveLayer:Hide()
         activeLayer:SetTexture(correctedTexture)
         
-        -- DYNAMIC BYPASS MATRIX:
         if iconAlphaSliderValue == 0 then
             activeLayer:SetVertexColor(1, 1, 1, 1.0)
         else
@@ -228,6 +215,13 @@ UpdateSingleWidgetData = function(frame, unit)
     end
     
     if not frame:IsShown() then frame:Show() end
+    if addonTable.UpdateCombatWisp then addonTable.UpdateCombatWisp(frame, isTestFrame) end
+end
+-- Picks the rightmost known nameplate piece. Nameplate frames are restricted, so they must not be measured, only anchored to.
+local function FindRightmostFrame(anchor)
+    local level = anchor.LevelFrame
+    if level and level:IsShown() then return level end
+    return anchor.HealthBarsContainer or anchor.healthBar or anchor
 end
 
 -- MASTER MULTI-NAMEPLATE ITERATOR LOOP (V7.5.0 - DUNGEON SECRET STRING SAFE)
@@ -250,6 +244,7 @@ function TTP_RefreshAllNameplates()
     
     local localFrameUnitsTracker = {}
     local nameplates = C_NamePlate.GetNamePlates()
+    local context
     
     for i = 1, #nameplates do
         local nameplate = nameplates[i]
@@ -259,7 +254,6 @@ function TTP_RefreshAllNameplates()
                 
                 local skipMob = false
                 if currentDB.filterTrivial then
-                    -- DUNGEON TAINT PROTECTION WRAPPER: Safe check matrix for legacy baselines
                     local success, shouldSkip = pcall(function()
                         local classification = UnitClassification and UnitClassification(unit)
                         if classification == "trivial" then
@@ -295,14 +289,24 @@ function TTP_RefreshAllNameplates()
                         activeWidgets[unit] = frame
                     end
                     
-                    frame:SetParent(nameplate)
+                    frame:SetParent(anchor)
                     frame.unit = unit 
                     
-                    frame:ClearAllPoints() 
-                    frame:SetPoint("LEFT", anchor, "RIGHT", currentDB.xOffset or 10, 0) 
-                    
                     if not frame:IsShown() then frame:Show() end
-                    UpdateSingleWidgetData(frame, unit)
+                    if not context then
+                        context = { db = currentDB, texture = addonTable.GetActiveTexture(), playerIsTank = IsPlayerTank() }
+                    end
+                    UpdateSingleWidgetData(frame, unit, context)
+
+                    -- Offsets are multiplied by the frame's own scale, so divide it out to keep a constant gap
+                    local frameScale = frame:GetScale()
+                    if not frameScale or frameScale <= 0 then frameScale = 1 end
+                    frame:ClearAllPoints() 
+                    local pointFrame = FindRightmostFrame(anchor)
+                    frame:SetFrameLevel(anchor:GetFrameLevel() + 20)
+                    if addonTable.UpdateCombatWispLevel then addonTable.UpdateCombatWispLevel(frame) end
+                    if frame.textLayer then frame.textLayer:SetFrameLevel(frame:GetFrameLevel() + 2) end
+                    frame:SetPoint("LEFT", pointFrame, "RIGHT", -100, 0) 
 
                 else 
                     if activeWidgets[unit] then 
@@ -360,8 +364,8 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1)
     end
 end)
 
-function addonTable.TriggerThreatAudioAlert(unit, status)
-    local currentDB = addonTable.GetDB()
+function addonTable.TriggerThreatAudioAlert(unit, status, currentDB, playerIsTank)
+    currentDB = currentDB or addonTable.GetDB()
     if not currentDB or not currentDB.enableSound then return end
     
     local now = GetTime()
@@ -369,13 +373,7 @@ function addonTable.TriggerThreatAudioAlert(unit, status)
     local lastPlayed = addonTable.soundCooldowns[unit] or 0
     
     if (now - lastPlayed) >= 3.5 then
-        local playerIsTank = false
-        if addonTable.IsPlayerTank and addonTable.IsPlayerTank() then
-            playerIsTank = true
-        else
-            local assignedRole = UnitGroupRolesAssigned and UnitGroupRolesAssigned("player")
-            if assignedRole == "TANK" then playerIsTank = true end
-        end
+        if playerIsTank == nil then playerIsTank = IsPlayerTank() end
         
         if playerIsTank and status < 3 then
             addonTable.soundCooldowns[unit] = now
@@ -389,9 +387,7 @@ end
 
 addonTable.UpdateSingleWidgetData = UpdateSingleWidgetData
 
--- ===========================================================================
--- IN-GAME VERSION CHECKING & COMM NETWORKING CHANNELS (LOCALIZED & CRASH-PROOF)
--- ===========================================================================
+-- IN-GAME VERSION CHECKING & COMM NETWORKING CHANNELS
 local commPrefix = "TBF_VERSION_CHECK"
 local versionAlertPlayed = false
 

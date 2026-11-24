@@ -2,6 +2,7 @@ local ADDON_NAME, addonTable = ...
 
 -- Slimmed down to a single global default configuration size profile
 addonTable.IconSize = 36
+addonTable.FrameSize = 300
 
 -- COMPLETE LUA ENGINE ASSET SOLVER: ZERO HARDCODED DICTIONARIES (V9.0.0)
 function addonTable.ResolveIconTexturePath(inputString)
@@ -54,6 +55,10 @@ function addonTable.GetActiveTexture()
     return addonTable.ResolveIconTexturePath(currentDB.customIconPath)
 end
 
+function addonTable.SetSignalWidgetScale(frame, scale)
+    frame:SetScale(scale)
+end
+
 -- ===========================================================================
 -- DUAL-CHANNEL TEXTURE WIDGET MANAGER (V10.0.0 - MASK LOCK BYPASS)
 -- ===========================================================================
@@ -62,13 +67,16 @@ function addonTable.CreateNewSignalWidget()
     
     if #widgetPool > 0 then
         local frame = table.remove(widgetPool)
-        frame:SetScale(addonTable.GetDB().widgetScale or 1.0)
+        addonTable.SetSignalWidgetScale(frame, addonTable.GetDB().widgetScale or 1.0)
         return frame
     end
     
     local frame = CreateFrame("Frame", nil, UIParent)
-    frame:SetSize(addonTable.IconSize, addonTable.IconSize)
+    frame:SetSize(addonTable.FrameSize, addonTable.FrameSize)
     frame:SetFrameStrata("HIGH")
+    frame:SetClipsChildren(false)
+
+    addonTable.SetSignalWidgetScale(frame, addonTable.GetDB().widgetScale or 1.0)
 
     -- CHANNEL A: Standard crisp square icon layout
     frame.signal = frame:CreateTexture(nil, "ARTWORK", nil, 1) 
@@ -86,7 +94,10 @@ function addonTable.CreateNewSignalWidget()
     end
 
     -- THE PERCENTAGE TEXT LAYER
-    frame.text = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge", 7)
+    frame.textLayer = CreateFrame("Frame", nil, frame)
+    frame.textLayer:SetAllPoints(frame)
+    frame.textLayer:SetFrameLevel(frame:GetFrameLevel() + 2)
+    frame.text = frame.textLayer:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge", 7)
     frame.text:SetPoint("CENTER", frame, "CENTER", 0, 0)
     frame.text:SetFont(STANDARD_TEXT_FONT, 11, "OUTLINE")
     frame.text:SetTextColor(1, 1, 1)
@@ -98,10 +109,10 @@ function addonTable.RecycleSignalWidget(frame)
     frame:Hide() 
     frame:ClearAllPoints() 
     frame.unit = nil
-    frame.combatStartTime = nil 
-    frame.currentThreatDisplayValue = 0
+    frame.currentThreatDisplayValue = nil
     if frame.signal then frame.signal:Hide() end
     if frame.signalMasked then frame.signalMasked:Hide() end
+    if addonTable.ReleaseCombatWisp then addonTable.ReleaseCombatWisp(frame) end
     table.insert(addonTable.widgetPool, frame)
 end
 
@@ -111,7 +122,7 @@ function addonTable.RebuildWidgetTextures()
     
     for _, frame in pairs(addonTable.activeWidgets) do
         if frame then
-            frame:SetSize(addonTable.IconSize, addonTable.IconSize)
+            frame:SetSize(addonTable.FrameSize, addonTable.FrameSize)
             
             -- Route active drawing channels based on the current sub-option toggle state
             local activeLayer = currentDB.cutIconEdges and frame.signalMasked or frame.signal

@@ -84,44 +84,44 @@ local function ReadPosition(frame, wispSize)
     return x * scale / uiScale, perchY
 end
 
-local function FindSkinnableObject()
-    local closestObject = nil
-    local closestDistance = 200
+local detectedNearbyObjects = {}  -- Track objects found in the area
+local lastObjectScanTime = 0
+local objectScanInterval = 0.5  -- Scan every half second
+
+local function ScanForNearbyObjects()
+    -- Clear old detections
+    detectedNearbyObjects = {}
     
-    -- Try to detect world objects using GameTooltip (most reliable method)
-    -- When hovering over gathering nodes, the game automatically shows the tooltip
+    -- Try GameTooltip first (if currently hovering)
     if GameTooltipTextLeft1 then
         local tooltipText = GameTooltipTextLeft1:GetText()
         if tooltipText then
             tooltipText = tostring(tooltipText):lower()
             
-            -- Resource keywords to search for in world tooltips
             local resourceKeywords = {
                 "herb", "ore", "vein", "deposit", "flower", "node", "plant",
                 "mining", "herbalism", "skinning", "fish", "treasure",
                 "quest", "objective", "interact", "clickable", "gather", "rich"
             }
             
-            -- Check if any keyword matches
             for _, keyword in ipairs(resourceKeywords) do
                 if string.find(tooltipText, keyword) then
-                    -- Resource detected! Position wisp at screen center
-                    closestObject = {
+                    table.insert(detectedNearbyObjects, {
                         x = UIParent:GetWidth() / 2,
                         y = UIParent:GetHeight() / 2,
                         name = tooltipText
-                    }
-                    return closestObject
+                    })
+                    break
                 end
             end
         end
     end
     
-    -- Fallback: Try the minimap tooltip-based detection (for tracked resources)
+    -- Try minimap scanning for tracked resources
     if Minimap and Minimap.GetWidth and C_TooltipInfo and C_TooltipInfo.GetMinimapMouseover then
         local minimapWidth = Minimap:GetWidth()
         local minimapHeight = Minimap:GetHeight()
-        local step = 5
+        local step = 8  -- Check every 8 pixels on minimap
         local scale = Minimap:GetEffectiveScale()
         local left = Minimap:GetLeft()
         local bottom = Minimap:GetBottom()
@@ -145,17 +145,11 @@ local function FindSkinnableObject()
                                 if string.find(text, keyword) then
                                     local screenX = left + x
                                     local screenY = bottom + y
-                                    
-                                    local centerScreenX = UIParent:GetWidth() / 2
-                                    local centerScreenY = UIParent:GetHeight() / 2
-                                    local dx = centerScreenX - screenX
-                                    local dy = centerScreenY - screenY
-                                    local distance = math.sqrt(dx * dx + dy * dy)
-                                    
-                                    if distance < closestDistance then
-                                        closestDistance = distance
-                                        closestObject = { x = screenX, y = screenY, name = text }
-                                    end
+                                    table.insert(detectedNearbyObjects, {
+                                        x = screenX,
+                                        y = screenY,
+                                        name = text
+                                    })
                                     break
                                 end
                             end
@@ -164,47 +158,32 @@ local function FindSkinnableObject()
                 end
             end
         end
-        
-        if closestObject then
-            return closestObject
-        end
     end
-    
-    -- Fallback to texture-based detection if tooltip API unavailable or no results
-    local centerX = UIParent:GetWidth() / 2
-    local centerY = UIParent:GetHeight() / 2
-    
-    if Minimap and Minimap.GetChildren then
-        for _, child in ipairs({Minimap:GetChildren()}) do
-            if child and child:IsShown() and child.GetTexture then
-                local texture = child:GetTexture()
-                if texture then
-                    local textureName = tostring(texture):lower()
-                    if string.find(textureName, "herb") or 
-                       string.find(textureName, "vein") or
-                       string.find(textureName, "deposit") or
-                       string.find(textureName, "ore") or
-                       string.find(textureName, "flower") or
-                       string.find(textureName, "quest") or
-                       string.find(textureName, "objective") or
-                       string.find(textureName, "interact") then
-                        local x, y = child:GetCenter()
-                        if x and y then
-                            local dx = centerX - x
-                            local dy = centerY - y
-                            local distance = math.sqrt(dx * dx + dy * dy)
-                            if distance < closestDistance then
-                                closestDistance = distance
-                                closestObject = { x = x, y = y, name = "Resource" }
-                            end
-                        end
-                    end
-                end
+end
+
+local function FindSkinnableObject()
+    if #detectedNearbyObjects > 0 then
+        -- Return closest detected object
+        local closestObject = detectedNearbyObjects[1]
+        local closestDistance = 999999
+        
+        local centerX = UIParent:GetWidth() / 2
+        local centerY = UIParent:GetHeight() / 2
+        
+        for _, obj in ipairs(detectedNearbyObjects) do
+            local dx = centerX - obj.x
+            local dy = centerY - obj.y
+            local distance = math.sqrt(dx * dx + dy * dy)
+            if distance < closestDistance then
+                closestDistance = distance
+                closestObject = obj
             end
         end
+        
+        return closestObject
     end
     
-    return closestObject
+    return nil
 end
 
 local function UpdateMainWisp(elapsed, db)
@@ -221,6 +200,13 @@ local function UpdateMainWisp(elapsed, db)
         mainWisp:SetFrameLevel(150)
         mainWispState.x = UIParent:GetWidth() / 2
         mainWispState.y = UIParent:GetHeight() / 2
+    end
+    
+    -- Periodically scan for nearby objects
+    lastObjectScanTime = lastObjectScanTime + elapsed
+    if lastObjectScanTime >= objectScanInterval then
+        ScanForNearbyObjects()
+        lastObjectScanTime = 0
     end
     
     if not IsCombat() then

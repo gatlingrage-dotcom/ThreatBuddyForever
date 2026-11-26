@@ -231,6 +231,11 @@ local function UpdateMainWisp(elapsed, db)
             local objectY = mainWispState.circlingObject.y
             mainWispState.x = objectX + math.cos(mainWispState.circleAngle) * circleRadius
             mainWispState.y = objectY + math.sin(mainWispState.circleAngle) * circleRadius
+            
+            -- Clamp to screen bounds to prevent clipping
+            local wispSize = (db.wispRoamSize or 24)
+            mainWispState.x = math.max(wispSize / 2, math.min(screenWidth - wispSize / 2, mainWispState.x))
+            mainWispState.y = math.max(wispSize / 2, math.min(screenHeight - wispSize / 2, mainWispState.y))
         else
             if not mainWispState.targetX then
                 mainWispState.targetX = math.random(margin, screenWidth - margin)
@@ -259,6 +264,11 @@ local function UpdateMainWisp(elapsed, db)
                     
                     mainWispState.x = startX + dx * easeProgress + waveOffset * 0.5
                     mainWispState.y = startY + dy * easeProgress + math.sin(progress * math.pi * 2) * 30
+                    
+                    -- Clamp to screen bounds during roaming
+                    local wispSize = (db.wispRoamSize or 24)
+                    mainWispState.x = math.max(wispSize / 2, math.min(screenWidth - wispSize / 2, mainWispState.x))
+                    mainWispState.y = math.max(wispSize / 2, math.min(screenHeight - wispSize / 2, mainWispState.y))
                 end
             end
         end

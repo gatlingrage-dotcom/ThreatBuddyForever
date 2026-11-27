@@ -280,7 +280,6 @@ local function UpdateMainWisp(elapsed, db)
         mainWispState.circlingObject = nil
         mainWispState.circleAngle = 0
         
-        local db = addonTable.GetDB()
         if not db.wispCombatEnabled then
             HideWisp(mainWisp)
             return

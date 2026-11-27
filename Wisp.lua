@@ -276,6 +276,10 @@ local function UpdateMainWisp(elapsed, db)
         local depthSize = baseSize * (0.6 + depthFactor * 0.8)
         ShowWisp(mainWisp, depthSize)
     else
+        -- In combat: clear ground object circling and move to threat widget
+        mainWispState.circlingObject = nil
+        mainWispState.circleAngle = 0
+        
         local db = addonTable.GetDB()
         if not db.wispCombatEnabled then
             HideWisp(mainWisp)

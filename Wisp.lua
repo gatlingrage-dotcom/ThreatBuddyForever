@@ -286,24 +286,24 @@ local function UpdateMainWisp(elapsed, db)
         end
         
         local activeWidgets = addonTable.activeWidgets or {}
-        local highestThreat = nil
-        local highestThreatWidget = nil
+        local lowestThreat = nil
+        local lowestThreatWidget = nil
         
         for unit, widget in pairs(activeWidgets) do
             if widget and widget:IsVisible() then
                 local threat = widget.currentThreatDisplayValue or 0
-                if not highestThreat or threat > highestThreat then
-                    highestThreat = threat
-                    highestThreatWidget = widget
+                if not lowestThreat or threat < lowestThreat then
+                    lowestThreat = threat
+                    lowestThreatWidget = widget
                 end
             end
         end
         
-        if highestThreatWidget then
+        if lowestThreatWidget then
             local combatSize = (db.wispCombatSize or 250) * 1.5
             mainWisp:ClearAllPoints()
-            -- Position wisp next to the threat widget (slightly offset for visibility)
-            mainWisp:SetPoint("CENTER", highestThreatWidget, "CENTER", 60, 0)
+            -- Position wisp next to the mob losing the most threat (lowest threat %)
+            mainWisp:SetPoint("CENTER", lowestThreatWidget, "CENTER", 60, 0)
             ShowWisp(mainWisp, combatSize)
         else
             HideWisp(mainWisp)

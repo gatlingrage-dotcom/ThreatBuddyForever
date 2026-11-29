@@ -286,24 +286,45 @@ local function UpdateMainWisp(elapsed, db)
         end
         
         local activeWidgets = addonTable.activeWidgets or {}
-        local lowestThreat = nil
-        local lowestThreatWidget = nil
+        local targetThreat = nil
+        local targetWidget = nil
+        
+        -- Determine if player is tank
+        local isPlayerTank = false
+        if addonTable.IsPlayerTank then
+            isPlayerTank = addonTable.IsPlayerTank()
+        end
         
         for unit, widget in pairs(activeWidgets) do
             if widget and widget:IsVisible() then
                 local threat = widget.currentThreatDisplayValue or 0
-                if not lowestThreat or threat < lowestThreat then
-                    lowestThreat = threat
-                    lowestThreatWidget = widget
+                
+                if targetThreat == nil then
+                    targetThreat = threat
+                    targetWidget = widget
+                else
+                    -- Tanks focus on lowest threat (mob losing threat)
+                    -- Non-tanks focus on highest threat (mob pulling threat)
+                    if isPlayerTank then
+                        if threat < targetThreat then
+                            targetThreat = threat
+                            targetWidget = widget
+                        end
+                    else
+                        if threat > targetThreat then
+                            targetThreat = threat
+                            targetWidget = widget
+                        end
+                    end
                 end
             end
         end
         
-        if lowestThreatWidget then
+        if targetWidget then
             local combatSize = (db.wispCombatSize or 250) * 1.5
             mainWisp:ClearAllPoints()
-            -- Position wisp next to the mob losing the most threat (lowest threat %)
-            mainWisp:SetPoint("CENTER", lowestThreatWidget, "CENTER", 60, 0)
+            -- Position wisp next to the target threat widget
+            mainWisp:SetPoint("CENTER", targetWidget, "CENTER", 60, 0)
             ShowWisp(mainWisp, combatSize)
         else
             HideWisp(mainWisp)

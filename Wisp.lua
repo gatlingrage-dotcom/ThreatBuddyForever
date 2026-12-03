@@ -145,17 +145,21 @@ local function GetMapVectors(mapId)
     return vectors or nil
 end
 
+local nodeStatus = "not scanned yet"
+
 local function FindNearestKnownNode()
-    if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition) then return end
+    if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition) then nodeStatus = "no C_Map API" return end
     local mapId = C_Map.GetBestMapForUnit("player")
-    if not mapId or (issecretvalue and issecretvalue(mapId)) then return end
+    if not mapId or (issecretvalue and issecretvalue(mapId)) then nodeStatus = "no map id" return end
     local position = C_Map.GetPlayerMapPosition(mapId, "player")
-    if not position or (issecretvalue and issecretvalue(position)) then return end
+    if not position or (issecretvalue and issecretvalue(position)) then nodeStatus = "no player position on map " .. mapId return end
     local playerX, playerY = position:GetXY()
-    if type(playerX) ~= "number" or (issecretvalue and issecretvalue(playerX)) then return end
+    if type(playerX) ~= "number" or (issecretvalue and issecretvalue(playerX)) then nodeStatus = "player position unreadable" return end
     local list = GetNodeList(mapId)
-    local vectors = list and #list > 0 and GetMapVectors(mapId)
-    if not vectors then return end
+    if not list then nodeStatus = "ProfessionMaster services not available" return end
+    if #list == 0 then nodeStatus = "map " .. mapId .. ": ProfessionMaster has no herb/ore spots here" return end
+    local vectors = GetMapVectors(mapId)
+    if not vectors then nodeStatus = "map " .. mapId .. ": no world coordinates" return end
 
     local bestNorth, bestWest
     local bestSquared = NODE_RANGE_YARDS * NODE_RANGE_YARDS
@@ -169,7 +173,7 @@ local function FindNearestKnownNode()
             bestSquared, bestNorth, bestWest = squared, north, west
         end
     end
-    if not bestNorth then return end
+    if not bestNorth then nodeStatus = string.format("map %d: %d spots known, none within %d yards", mapId, #list, NODE_RANGE_YARDS) return end
 
     local facing = GetPlayerFacing and GetPlayerFacing()
     if type(facing) ~= "number" or (issecretvalue and issecretvalue(facing)) then facing = 0 end
@@ -186,7 +190,17 @@ local function FindNearestKnownNode()
     end
     x = math.max(80, math.min(width - 80, x))
     y = math.max(80, math.min(height - 80, y))
+    nodeStatus = string.format("nearest spot %.0f yards, wisp target at %.0f,%.0f", distance, x, y)
     return { x = x, y = y, name = "node" }
+end
+
+function addonTable.PrintWispDebug()
+    local db = addonTable.GetDB and addonTable.GetDB() or {}
+    print("TBF wisp: animation=" .. tostring(db.wispAnimation) .. ", combat=" .. tostring(IsCombat())
+        .. ", PM=" .. tostring(GetProfessionMasterServices() ~= nil))
+    print("TBF wisp: " .. nodeStatus)
+    print("TBF wisp: detected=" .. #detectedNearbyObjects .. ", circling=" .. tostring(mainWispState.circlingObject ~= nil)
+        .. ", shown=" .. tostring(mainWisp and mainWisp:IsShown() or false))
 end
 
 local function MatchesResourceWord(text)

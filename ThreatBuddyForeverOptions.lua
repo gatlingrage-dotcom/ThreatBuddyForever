@@ -586,6 +586,8 @@ SlashCmdList.THREATBUDDYFOREVER = function(msg)
                 UpdateTestFrame()
             end
         end
+    elseif cmd == "wisp" then
+        if addonTable.PrintWispDebug then addonTable.PrintWispDebug() end
     elseif cmd == "reset" then
         currentDB.point, currentDB.x, currentDB.y = "CENTER", 0, 0
         if testFrame then testFrame:ClearAllPoints() testFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 100) end

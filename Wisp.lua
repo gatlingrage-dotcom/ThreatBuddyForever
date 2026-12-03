@@ -86,80 +86,131 @@ end
 
 local detectedNearbyObjects = {}  -- Track objects found in the area
 local lastObjectScanTime = 0
-local objectScanInterval = 0.5  -- Scan every half second
+local objectScanInterval = 0.25
 
-local function ScanForNearbyObjects()
-    -- Clear old detections
-    detectedNearbyObjects = {}
-    
-    -- Try GameTooltip first (if currently hovering)
-    if GameTooltipTextLeft1 then
-        local tooltipText = GameTooltipTextLeft1:GetText()
-        -- Check if it's a secret value - if so, skip
-        if tooltipText and not (issecretvalue and issecretvalue(tooltipText)) then
-            tooltipText = tostring(tooltipText):lower()
-            
-            local resourceKeywords = {
-                "herb", "ore", "vein", "deposit", "flower", "node", "plant",
-                "mining", "herbalism", "skinning", "fish", "treasure",
-                "quest", "objective", "interact", "clickable", "gather", "rich"
-            }
-            
-            for _, keyword in ipairs(resourceKeywords) do
-                if string.find(tooltipText, keyword) then
-                    table.insert(detectedNearbyObjects, {
-                        x = UIParent:GetWidth() / 2,
-                        y = UIParent:GetHeight() / 2,
-                        name = tooltipText
-                    })
-                    break
-                end
-            end
-        end
-    end
-    
-    -- Try minimap scanning for tracked resources
-    if Minimap and Minimap.GetWidth and C_TooltipInfo and C_TooltipInfo.GetMinimapMouseover then
-        local minimapWidth = Minimap:GetWidth()
-        local minimapHeight = Minimap:GetHeight()
-        local step = 8  -- Check every 8 pixels on minimap
-        local scale = Minimap:GetEffectiveScale()
-        local left = Minimap:GetLeft()
-        local bottom = Minimap:GetBottom()
-        
-        local resourceKeywords = {
-            "herb", "ore", "vein", "deposit", "flower", "node", "plant",
-            "mining", "herbalism", "skinning", "fish", "treasure",
-            "quest", "objective", "interact", "clickable", "gather", "rich"
-        }
-        
-        for x = 0, minimapWidth, step do
-            for y = 0, minimapHeight, step do
-                Minimap:UpdateMouseoverAtPoint((left + x) * scale, (bottom + y) * scale)
-                
-                local tooltipData = C_TooltipInfo.GetMinimapMouseover()
-                if tooltipData and tooltipData.lines then
-                    for _, line in ipairs(tooltipData.lines) do
-                        if line.leftText and not (issecretvalue and issecretvalue(line.leftText)) then
-                            local text = tostring(line.leftText):lower()
-                            for _, keyword in ipairs(resourceKeywords) do
-                                if string.find(text, keyword) then
-                                    local screenX = left + x
-                                    local screenY = bottom + y
-                                    table.insert(detectedNearbyObjects, {
-                                        x = screenX,
-                                        y = screenY,
-                                        name = text
-                                    })
-                                    break
-                                end
-                            end
+local NODE_RANGE_YARDS = 100
+local nodeLists, mapVectors = {}, {}
+
+local function GetProfessionMasterServices()
+    local pm = _G.professionMaster
+    if type(pm) ~= "table" or not pm.GetService then return end
+    local ok, skills, maps = pcall(function() return pm:GetService("skills"), pm:GetService("map") end)
+    if ok and skills and maps and skills.nodePositions and maps.GetZonesOfMap then return skills, maps end
+end
+
+-- Herb and ore positions of a zone map from ProfessionMaster's static node database
+local function GetNodeList(mapId)
+    local list = nodeLists[mapId]
+    if list then return list end
+    local skills, maps = GetProfessionMasterServices()
+    if not skills then return nil end
+    list = {}
+    local zoneIds = maps:GetZonesOfMap(mapId)
+    for skillId, positions in pairs(skills.nodePositions) do
+        if zoneIds and skills:GetSkillById(skillId) and not maps:IsFishSkill(skillId) then
+            for _, zoneId in ipairs(zoneIds) do
+                local text = positions[zoneId]
+                if text then
+                    local px
+                    for number in string.gmatch(text, "%d+") do
+                        local value = tonumber(number) / 1000
+                        if px then
+                            list[#list + 1] = { x = px, y = value }
+                            px = nil
+                        else
+                            px = value
                         end
                     end
                 end
             end
         end
     end
+    nodeLists[mapId] = list
+    return list
+end
+
+-- Yards per unit of the map's x and y axes, in world north/west components
+local function GetMapVectors(mapId)
+    local vectors = mapVectors[mapId]
+    if vectors ~= nil then return vectors or nil end
+    local _, origin = C_Map.GetWorldPosFromMapPos(mapId, CreateVector2D(0, 0))
+    local _, right = C_Map.GetWorldPosFromMapPos(mapId, CreateVector2D(1, 0))
+    local _, down = C_Map.GetWorldPosFromMapPos(mapId, CreateVector2D(0, 1))
+    if origin and right and down then
+        vectors = { ax = right.x - origin.x, ay = right.y - origin.y, bx = down.x - origin.x, by = down.y - origin.y }
+    else
+        vectors = false
+    end
+    mapVectors[mapId] = vectors
+    return vectors or nil
+end
+
+local function FindNearestKnownNode()
+    if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition) then return end
+    local mapId = C_Map.GetBestMapForUnit("player")
+    if not mapId or (issecretvalue and issecretvalue(mapId)) then return end
+    local position = C_Map.GetPlayerMapPosition(mapId, "player")
+    if not position or (issecretvalue and issecretvalue(position)) then return end
+    local playerX, playerY = position:GetXY()
+    if type(playerX) ~= "number" or (issecretvalue and issecretvalue(playerX)) then return end
+    local list = GetNodeList(mapId)
+    local vectors = list and #list > 0 and GetMapVectors(mapId)
+    if not vectors then return end
+
+    local bestNorth, bestWest
+    local bestSquared = NODE_RANGE_YARDS * NODE_RANGE_YARDS
+    for i = 1, #list do
+        local node = list[i]
+        local dx, dy = node.x - playerX, node.y - playerY
+        local north = dx * vectors.ax + dy * vectors.bx
+        local west = dx * vectors.ay + dy * vectors.by
+        local squared = north * north + west * west
+        if squared < bestSquared then
+            bestSquared, bestNorth, bestWest = squared, north, west
+        end
+    end
+    if not bestNorth then return end
+
+    local facing = GetPlayerFacing and GetPlayerFacing()
+    if type(facing) ~= "number" or (issecretvalue and issecretvalue(facing)) then facing = 0 end
+    local atan2 = math.atan2 or math.atan
+    local relative = atan2(-bestWest, bestNorth) + facing
+    local distance = math.sqrt(bestSquared)
+
+    local width, height = UIParent:GetWidth(), UIParent:GetHeight()
+    local x, y = width / 2, height * 0.35
+    if distance > 8 then
+        local reach = math.min(1, distance / 60) * height * 0.35
+        x = width / 2 + math.sin(relative) * reach * 1.3
+        y = height * 0.45 + math.cos(relative) * reach
+    end
+    x = math.max(80, math.min(width - 80, x))
+    y = math.max(80, math.min(height - 80, y))
+    return { x = x, y = y, name = "node" }
+end
+
+local function MatchesResourceWord(text)
+    for _, keyword in ipairs({ "herb", "ore", "vein", "deposit", "flower", "plant", "mining", "herbalism", "treasure", "quest" }) do
+        if string.find(text, "%f[%a]" .. keyword .. "%f[%A]") then return true end
+    end
+end
+
+local function ScanForNearbyObjects()
+    detectedNearbyObjects = {}
+
+    -- A hovered object under the cursor that looks gatherable
+    if GameTooltip and GameTooltip:IsShown() and GameTooltipTextLeft1 then
+        local tooltipText = GameTooltipTextLeft1:GetText()
+        if tooltipText and not (issecretvalue and issecretvalue(tooltipText))
+            and MatchesResourceWord(tostring(tooltipText):lower()) then
+            local cursorX, cursorY = GetCursorPosition()
+            local uiScale = UIParent:GetEffectiveScale()
+            table.insert(detectedNearbyObjects, { x = cursorX / uiScale, y = cursorY / uiScale, name = tooltipText })
+        end
+    end
+
+    local node = FindNearestKnownNode()
+    if node then table.insert(detectedNearbyObjects, node) end
 end
 
 local function FindSkinnableObject()
@@ -217,20 +268,23 @@ local function UpdateMainWisp(elapsed, db)
         
         local skinnableObject = FindSkinnableObject()
         
-        if skinnableObject and not mainWispState.circlingObject then
+        if skinnableObject then
+            if not mainWispState.circlingObject then mainWispState.circleAngle = 0 end
             mainWispState.circlingObject = skinnableObject
-            mainWispState.circleAngle = 0
-        elseif not skinnableObject then
+        else
             mainWispState.circlingObject = nil
         end
         
         if mainWispState.circlingObject then
             mainWispState.circleAngle = mainWispState.circleAngle + (db.wispRoamSpeed or 100) * elapsed * 0.01
             local circleRadius = 100
-            local objectX = mainWispState.circlingObject.x
-            local objectY = mainWispState.circlingObject.y
-            mainWispState.x = objectX + math.cos(mainWispState.circleAngle) * circleRadius
-            mainWispState.y = objectY + math.sin(mainWispState.circleAngle) * circleRadius
+            local targetX = mainWispState.circlingObject.x + math.cos(mainWispState.circleAngle) * circleRadius
+            local targetY = mainWispState.circlingObject.y + math.sin(mainWispState.circleAngle) * circleRadius
+            local blend = math.min(1, elapsed * 4)
+            mainWispState.x = mainWispState.x or targetX
+            mainWispState.y = mainWispState.y or targetY
+            mainWispState.x = mainWispState.x + (targetX - mainWispState.x) * blend
+            mainWispState.y = mainWispState.y + (targetY - mainWispState.y) * blend
         else
             if not mainWispState.targetX then
                 mainWispState.targetX = math.random(margin, screenWidth - margin)

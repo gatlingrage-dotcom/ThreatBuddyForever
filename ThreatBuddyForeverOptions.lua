@@ -130,8 +130,8 @@ local soundCheck = CreateFrame("CheckButton", "TBFSoundCheckButton", scrollChild
 soundCheck:SetPoint("TOPLEFT", petCheck, "BOTTOMLEFT", -20, -14)
 
 local playButton = CreateFrame("Button", "TBFPlaySoundButton", scrollChild, "UIPanelButtonTemplate")
-playButton:SetSize(60, 22) playButton:SetPoint("LEFT", soundCheck, "LEFT", 260, 0)
-playButton:SetText("Play") playButton:SetScript("OnClick", function() PlaySound(8174, "Master", true) end)
+playButton:SetHeight(22) playButton:SetPoint("LEFT", _G[soundCheck:GetName() .. "Text"], "RIGHT", 10, 0)
+playButton:SetText("Play") playButton:SetWidth(60) playButton:SetScript("OnClick", function() PlaySound(8174, "Master", true) end)
 
 local highlightCheck = CreateFrame("CheckButton", "TBFHighlightCheckButton", scrollChild, "InterfaceOptionsCheckButtonTemplate")
 highlightCheck:SetPoint("TOPLEFT", soundCheck, "BOTTOMLEFT", 0, -10)
@@ -234,6 +234,7 @@ local function RefreshPanelStrings()
     _G[highlightCheck:GetName() .. "Text"]:SetText(GetText("TEXT_HIGHLIGHT")) _G[filterCheck:GetName() .. "Text"]:SetText(GetText("TEXT_FILTER"))
     _G[charProfileCheck:GetName() .. "Text"]:SetText(GetText("TEXT_CHARPROFILE")) langLabel:SetText(GetText("TEXT_LANG"))
     tankTestButton:SetText(GetText("TEXT_TANK_TEST")) playButton:SetText(GetText("TEXT_PLAY"))
+    playButton:SetWidth(math.max(60, (playButton:GetFontString():GetStringWidth() or 0) + 24))
     tankTestButton:SetWidth(math.max(150, (tankTestButton:GetTextWidth() or 0) + 24))
     for _, item in ipairs(wispChecks) do
         _G[item.spec[1] .. "Text"]:SetText(GetText(item.spec[3]))

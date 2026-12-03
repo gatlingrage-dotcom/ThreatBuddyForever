@@ -351,11 +351,23 @@ local function UpdateMainWisp(elapsed, db)
             if px then
                 skinnableObject = { x = px, y = py + 40 }
             else
-                -- Position can't be measured: fall back to anchoring (no travel)
+                -- Plate can't be measured: ease an offset from the wisp's last known spot to the ring around the plate
+                local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
+                if mainWispState.platePlate ~= objectPlate then
+                    mainWispState.platePlate = objectPlate
+                    mainWispState.plateOffX = (mainWispState.x or sw / 2) - sw / 2
+                    mainWispState.plateOffY = (mainWispState.y or sh / 2) - sh * 0.4
+                end
                 mainWispState.circleAngle = (mainWispState.circleAngle or 0) + (db.wispRoamSpeed or 100) * elapsed * 0.03
+                local ringX = math.cos(mainWispState.circleAngle) * 50
+                local ringY = math.sin(mainWispState.circleAngle) * 50 + 40
+                local blend = math.min(1, elapsed * 2)
+                mainWispState.plateOffX = mainWispState.plateOffX + (ringX - mainWispState.plateOffX) * blend
+                mainWispState.plateOffY = mainWispState.plateOffY + (ringY - mainWispState.plateOffY) * blend
+                mainWispState.x = sw / 2 + mainWispState.plateOffX
+                mainWispState.y = sh * 0.4 + mainWispState.plateOffY
                 mainWisp:ClearAllPoints()
-                mainWisp:SetPoint("CENTER", objectPlate, "BOTTOM",
-                    math.cos(mainWispState.circleAngle) * 50, math.sin(mainWispState.circleAngle) * 50 + 40)
+                mainWisp:SetPoint("CENTER", objectPlate, "BOTTOM", mainWispState.plateOffX, mainWispState.plateOffY)
                 ShowWisp(mainWisp, (db.wispRoamSize or 24) * 1.5)
                 return
             end

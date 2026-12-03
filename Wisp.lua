@@ -231,9 +231,24 @@ function addonTable.PrintWispDebug()
     local db = addonTable.GetDB and addonTable.GetDB() or {}
     print("TBF wisp: animation=" .. tostring(db.wispAnimation) .. ", combat=" .. tostring(IsCombat())
         .. ", PM=" .. tostring(GetProfessionMasterServices() ~= nil))
-    print("TBF wisp: " .. nodeStatus)
+    print("TBF wisp: " .. nodeStatus .. ", object plate=" .. tostring(objectPlate ~= nil))
     print("TBF wisp: detected=" .. #detectedNearbyObjects .. ", circling=" .. tostring(mainWispState.circlingObject ~= nil)
         .. ", shown=" .. tostring(mainWisp and mainWisp:IsShown() or false))
+end
+
+local objectPlate
+
+-- Game objects (herbs, veins, quest items, ...) get a nameplate unit on WoW Forever
+local function FindObjectPlate()
+    if not (C_NamePlate and C_NamePlate.GetNamePlateForUnit and UnitIsGameObject) then return end
+    for index = 1, 40 do
+        local unit = "nameplate" .. index
+        local isObject = UnitIsGameObject(unit)
+        if isObject and not (issecretvalue and issecretvalue(isObject)) then
+            local plate = C_NamePlate.GetNamePlateForUnit(unit)
+            if plate and plate:IsShown() then return plate, unit end
+        end
+    end
 end
 
 local function MatchesResourceWord(text)
@@ -244,6 +259,7 @@ end
 
 local function ScanForNearbyObjects()
     detectedNearbyObjects = {}
+    objectPlate = FindObjectPlate()
 
     -- A hovered object under the cursor that looks gatherable
     if GameTooltip and GameTooltip:IsShown() and GameTooltipTextLeft1 then
@@ -315,7 +331,15 @@ local function UpdateMainWisp(elapsed, db)
         local screenHeight = UIParent:GetHeight()
         local margin = 100
         
-        local skinnableObject = FindSkinnableObject()
+        if objectPlate and objectPlate:IsShown() then
+            mainWispState.circleAngle = mainWispState.circleAngle + (db.wispRoamSpeed or 100) * elapsed * 0.03
+            mainWisp:ClearAllPoints()
+            mainWisp:SetPoint("CENTER", objectPlate, "BOTTOM",
+                math.cos(mainWispState.circleAngle) * 50, math.sin(mainWispState.circleAngle) * 50 + 40)
+            ShowWisp(mainWisp, (db.wispRoamSize or 24) * 1.5)
+            return
+        end
+                local skinnableObject = FindSkinnableObject()
         
         if skinnableObject then
             if not mainWispState.circlingObject then mainWispState.circleAngle = 0 end

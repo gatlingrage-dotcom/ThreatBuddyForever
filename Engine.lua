@@ -40,13 +40,10 @@ UpdateSingleWidgetData = function(frame, unit, context)
     end
     
     local currentDB = context and context.db or addonTable.GetDB()
-    local activeTexture
     local playerIsTank
     if context then
-        activeTexture = context.texture
         playerIsTank = context.playerIsTank
     else
-        activeTexture = addonTable.GetActiveTexture()
         playerIsTank = IsPlayerTank()
     end
     
@@ -161,7 +158,6 @@ UpdateSingleWidgetData = function(frame, unit, context)
     -- SEPARATE OPACITY COUPLING ENGINES HOOK
     -- ===========================================================================
     local masterTextAlpha = currentDB.widgetAlpha or 1.0
-    local iconAlphaSliderValue = currentDB.colorAlpha or 1.0
 
     -- Extract numerical parameters cleanly to secure indexing
     local r, g, b = 1, 1, 1
@@ -192,28 +188,6 @@ UpdateSingleWidgetData = function(frame, unit, context)
     frame.text:SetTextColor(textR, textG, textB, 1.0)
     frame.text:SetAlpha(masterTextAlpha)
 
-    -- 2. DUAL-CHANNEL ICON LAYER MATRIX RESOLVER
-    if activeTexture then
-        local correctedTexture = tonumber(activeTexture) or activeTexture
-        
-        local activeLayer = currentDB.cutIconEdges and frame.signalMasked or frame.signal
-        local inactiveLayer = currentDB.cutIconEdges and frame.signal or frame.signalMasked
-        
-        inactiveLayer:Hide()
-        activeLayer:SetTexture(correctedTexture)
-        
-        if iconAlphaSliderValue == 0 then
-            activeLayer:SetVertexColor(1, 1, 1, 1.0)
-        else
-            activeLayer:SetVertexColor(r, g, b, iconAlphaSliderValue)
-        end
-        
-        if not activeLayer:IsShown() then activeLayer:Show() end
-    else
-        if frame.signal then frame.signal:Hide() end
-        if frame.signalMasked then frame.signalMasked:Hide() end
-    end
-    
     if not frame:IsShown() then frame:Show() end
     if addonTable.UpdateCombatWisp then addonTable.UpdateCombatWisp(frame, isTestFrame) end
 end
@@ -284,7 +258,7 @@ function TTP_RefreshAllNameplates()
                         frame = nil
                     end
                     
-                    if not frame or not frame.signal then
+                    if not frame or not frame.text then
                         frame = addonTable.CreateNewSignalWidget()
                         activeWidgets[unit] = frame
                     end
@@ -294,7 +268,7 @@ function TTP_RefreshAllNameplates()
                     
                     if not frame:IsShown() then frame:Show() end
                     if not context then
-                        context = { db = currentDB, texture = addonTable.GetActiveTexture(), playerIsTank = IsPlayerTank() }
+                        context = { db = currentDB, playerIsTank = IsPlayerTank() }
                     end
                     UpdateSingleWidgetData(frame, unit, context)
 
@@ -334,7 +308,7 @@ eventFrame:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
 eventFrame:RegisterEvent("PLAYER_ROLES_ASSIGNED")
 
 eventFrame:SetScript("OnUpdate", function(_, elapsed)
-    if not addonTable.GetDB or not addonTable.GetActiveTexture then return end
+    if not addonTable.GetDB then return end
     local currentDB = addonTable.GetDB()  
     if not currentDB or not currentDB.updateThrottle then return end
     elapsedTimer = elapsedTimer + elapsed

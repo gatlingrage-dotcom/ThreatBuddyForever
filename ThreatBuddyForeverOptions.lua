@@ -146,152 +146,7 @@ local tankTestButton = CreateFrame("Button", "TBFTankTestButton", scrollChild, "
 tankTestButton:SetSize(150, 22)
 tankTestButton:SetPoint("TOPLEFT", charProfileCheck, "BOTTOMLEFT", 0, -12)
 tankTestButton:SetScript("OnClick", function() SlashCmdList.THREATBUDDYFOREVER("test tank") end)
--- ===========================================================================
--- CUSTOM ICON TEXT ENTRY CONTROLLER & NATIVE ICON PICKER (BROWSE DIALOG)
--- ===========================================================================
-local customIconLabel = scrollChild:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-customIconLabel:SetPoint("TOPLEFT", tankTestButton, "BOTTOMLEFT", 0, -20)
-customIconLabel:SetText("") -- Safely filled at runtime by RefreshPanelStrings
-
-local iconEditBox = CreateFrame("EditBox", "TBFCustomIconEditBox", scrollChild, "InputBoxTemplate")
-iconEditBox:SetSize(210, 24)
-iconEditBox:SetPoint("TOPLEFT", customIconLabel, "BOTTOMLEFT", 0, -6)
-iconEditBox:SetAutoFocus(false)
-
-if iconEditBox.SetClearButtonEnabled then
-    iconEditBox:SetClearButtonEnabled(true)
-end
-
-local browseIconsBtn = CreateFrame("Button", "TBFBrowseIconsButton", scrollChild, "UIPanelButtonTemplate")
-browseIconsBtn:SetHeight(24)
-browseIconsBtn:SetPoint("LEFT", iconEditBox, "RIGHT", 8, 0)
-browseIconsBtn:SetText("") -- Safely filled at runtime by RefreshPanelStrings
-browseIconsBtn.fitTextWidthPadding = 12
-
--- BUILD AN INDEPENDENT TBF ICON SELECTION POPUP PANEL FRAME
-local TBF_IconPickerFrame = CreateFrame("Frame", "TBFCustomIconPickerFrame", UIParent, "BackdropTemplate")
-TBF_IconPickerFrame:SetSize(275, 300)
-TBF_IconPickerFrame:SetPoint("LEFT", optionsPanel, "RIGHT", 25, 0)
-TBF_IconPickerFrame:SetFrameStrata("DIALOG")
-TBF_IconPickerFrame:Hide()
-
-TBF_IconPickerFrame:SetBackdrop({
-    bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
-    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-    tile = true, tileSize = 16, edgeSize = 14,
-    insets = { left = 3, right = 3, top = 3, bottom = 3 }
-})
-TBF_IconPickerFrame:SetBackdropBorderColor(0.60, 0.50, 0.40, 1)
-
-local pickerTitle = TBF_IconPickerFrame:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-pickerTitle:SetPoint("TOPLEFT", 18, -14)
-pickerTitle:SetText("") -- Safely filled at runtime by RefreshPanelStrings
-
-local globalMacroIcons = {
-    132333, 134153, 132212, 132147, 132155, 135800, 135964, 136012, 136085, 136116,
-    136122, 136200, 134951, 132111, 132161, 132115, 135911, 135940, 135959, 135988,
-    136025, 136041, 136052, 136066, 136074, 136096, 136104, 136137, 136148, 136176,
-    136184, 136189, 136210, 136222, 132204, 132218, 132240, 132255, 132276, 132292,
-    132305, 132316, 132331, 132341, 132363, 132381, 132393, 132410, 132435, 132444,
-    132060, 132085, 132010, 132117, 132130, 132144, 132170, 132185, 132199, 132222,
-    132235, 132250, 132269, 132288, 132311, 132328, 132350, 132369, 132389, 132405,
-    132422, 132450, 132465, 132480, 132495, 132510, 132525, 132540, 132555, 132570
-}
-
-local currentPage = 1
-local iconsPerPage = 20 
-local maxPages = math.ceil(#globalMacroIcons / iconsPerPage)
-
-local pageText = TBF_IconPickerFrame:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-pageText:SetPoint("BOTTOM", TBF_IconPickerFrame, "BOTTOM", 0, 52)
-
-local gridButtons = {}
-local function UpdatePickerGridDisplay()
-    pageText:SetText(string.format("Page %d / %d", currentPage, maxPages))
-    local startOffset = (currentPage - 1) * iconsPerPage
-    
-    for gridIndex = 1, iconsPerPage do
-        local targetAssetIndex = startOffset + gridIndex
-        local btn = gridButtons[gridIndex]
-        local iconTextureSource = globalMacroIcons[targetAssetIndex]
-        
-        if iconTextureSource then
-            btn.texture:SetTexture(iconTextureSource)
-            btn.savedIconTextureValue = iconTextureSource
-            btn:Show()
-        else
-            btn:Hide()
-        end
-    end
-end
-
-local iconsPerRow = 5
-local buttonSize = 38
-local spacing = 10
-
-for idx = 1, iconsPerPage do
-    local btn = CreateFrame("Button", nil, TBF_IconPickerFrame)
-    btn:SetSize(buttonSize, buttonSize)
-    btn:SetPoint("TOPLEFT", 21 + (((idx - 1) % iconsPerRow) * (buttonSize + spacing)), -42 - (math.floor((idx - 1) / iconsPerRow) * (buttonSize + spacing)))
-    
-    local tex = btn:CreateTexture(nil, "BACKGROUND")
-    tex:SetAllPoints()
-    tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    btn.texture = tex
-
-    local high = btn:CreateTexture(nil, "HIGHLIGHT")
-    high:SetAllPoints()
-    high:SetTexture("Interface\\Buttons\\CheckButtonHilight")
-    high:SetBlendMode("ADD")
-
-    btn:SetScript("OnClick", function(self)
-        if self.savedIconTextureValue then
-            local selection = self.savedIconTextureValue
-            addonTable.GetDB().customIconPath = selection
-            
-            -- FIX: Setting the userInput flag parameter to true kicks off real-time updates instantly!
-            iconEditBox:SetText(tostring(selection), true)
-            
-            if addonTable.RebuildWidgetTextures then addonTable.RebuildWidgetTextures() end
-            if TTP_RefreshAllNameplates then TTP_RefreshAllNameplates() end
-            UpdateTestFrame()
-            
-            TBF_IconPickerFrame:Hide()
-        end
-    end)
-    gridButtons[idx] = btn
-end
-
-local prevPageBtn = CreateFrame("Button", nil, TBF_IconPickerFrame, "UIPanelButtonTemplate")
-prevPageBtn:SetSize(36, 22) prevPageBtn:SetPoint("BOTTOMLEFT", 18, 44) prevPageBtn:SetText("<")
-prevPageBtn:SetScript("OnClick", function() if currentPage > 1 then currentPage = currentPage - 1 UpdatePickerGridDisplay() end end)
-
-local nextPageBtn = CreateFrame("Button", nil, TBF_IconPickerFrame, "UIPanelButtonTemplate")
-nextPageBtn:SetSize(36, 22) nextPageBtn:SetPoint("BOTTOMRIGHT", -18, 44) nextPageBtn:SetText(">")
-nextPageBtn:SetScript("OnClick", function() if currentPage < maxPages then currentPage = currentPage + 1 UpdatePickerGridDisplay() end end)
-
-local resetDefaultBtn = CreateFrame("Button", nil, TBF_IconPickerFrame, "UIPanelButtonTemplate")
-local cutEdgesCheck = CreateFrame("CheckButton", "TBFCutIconEdgesCheckButton", scrollChild, "InterfaceOptionsCheckButtonTemplate")
-cutEdgesCheck:SetPoint("TOPLEFT", iconEditBox, "BOTTOMLEFT", 0, -10)
-resetDefaultBtn:SetHeight(22) 
-resetDefaultBtn:SetPoint("BOTTOM", TBF_IconPickerFrame, "BOTTOM", 0, 14)
-resetDefaultBtn:SetText("") -- Safely filled at runtime by RefreshPanelStrings
-resetDefaultBtn.fitTextWidthPadding = 16
-if resetDefaultBtn:GetFontString() then resetDefaultBtn:GetFontString():SetFont(STANDARD_TEXT_FONT, 10) end
-
-resetDefaultBtn:SetScript("OnClick", function()
-    addonTable.GetDB().customIconPath = nil
-    iconEditBox:SetText("")
-    if addonTable.RebuildWidgetTextures then addonTable.RebuildWidgetTextures() end
-    if TTP_RefreshAllNameplates then TTP_RefreshAllNameplates() end
-    UpdateTestFrame()
-    TBF_IconPickerFrame:Hide()
-end)
-
-browseIconsBtn:SetScript("OnClick", function() if TBF_IconPickerFrame:IsShown() then TBF_IconPickerFrame:Hide() else currentPage = 1 UpdatePickerGridDisplay() TBF_IconPickerFrame:Show() end end)
-
-local langLabel = scrollChild:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-langLabel:SetPoint("TOPLEFT", cutEdgesCheck, "BOTTOMLEFT", 0, -25)
+local langLabel = scrollChild:CreateFontString(nil, "ARTWORK", "GameFontNormal")langLabel:SetPoint("TOPLEFT", tankTestButton, "BOTTOMLEFT", 0, -25)
 
 local prevBtn = CreateFrame("Button", nil, scrollChild, "UIPanelButtonTemplate")
 prevBtn:SetSize(28, 22) prevBtn:SetPoint("LEFT", langLabel, "RIGHT", 15, 0) prevBtn:SetText("<")
@@ -308,8 +163,6 @@ local scaleSlider = CreateFrame("Slider", "TBFScaleSlider", scrollChild, "Option
 local targetScaleSlider = CreateFrame("Slider", "TBFTargetScaleSlider", scrollChild, "OptionsSliderTemplate")
 local offsetSlider = CreateFrame("Slider", "TBFOffsetSlider", scrollChild, "OptionsSliderTemplate")
 local alphaSlider = CreateFrame("Slider", "TBFAlphaSlider", scrollChild, "OptionsSliderTemplate")
--- NEW SLIDER: Controls icon texture opacity independently from the text parameters
-local colorAlphaSlider = CreateFrame("Slider", "TBFColorAlphaSlider", scrollChild, "OptionsSliderTemplate")
 
 scaleSlider:SetPoint("TOPLEFT", langLabel, "BOTTOMLEFT", 0, -45)
 scaleSlider:SetWidth(200) scaleSlider:SetMinMaxValues(0.5, 2.0) scaleSlider:SetValueStep(0.1) scaleSlider:SetObeyStepOnDrag(true)
@@ -330,12 +183,6 @@ alphaSlider:SetPoint("TOPLEFT", offsetSlider, "BOTTOMLEFT", 0, -55)
 alphaSlider:SetWidth(200) alphaSlider:SetMinMaxValues(0.10, 1.00) alphaSlider:SetValueStep(0.05) alphaSlider:SetObeyStepOnDrag(true)
 _G[alphaSlider:GetName() .. "Low"]:SetText("10%") _G[alphaSlider:GetName() .. "High"]:SetText("100%")
 _G[alphaSlider:GetName() .. "Text"]:ClearAllPoints() _G[alphaSlider:GetName() .. "Text"]:SetPoint("BOTTOMLEFT", alphaSlider, "TOPLEFT", 0, 6)
-
--- NEW SLIDER ANCHORS MAPPING: Places the icon color alpha layout under the master alpha control
-colorAlphaSlider:SetPoint("TOPLEFT", alphaSlider, "BOTTOMLEFT", 0, -55)
-colorAlphaSlider:SetWidth(200) colorAlphaSlider:SetMinMaxValues(0.00, 1.00) colorAlphaSlider:SetValueStep(0.05) colorAlphaSlider:SetObeyStepOnDrag(true)
-_G[colorAlphaSlider:GetName() .. "Low"]:SetText("0%") _G[colorAlphaSlider:GetName() .. "High"]:SetText("100%")
-_G[colorAlphaSlider:GetName() .. "Text"]:ClearAllPoints() _G[colorAlphaSlider:GetName() .. "Text"]:SetPoint("BOTTOMLEFT", colorAlphaSlider, "TOPLEFT", 0, 6)
 
 -- ===========================================================================
 -- GLOBAL FALLBACK REGISTRATION & STRING REFRESH PIPELINE
@@ -369,12 +216,7 @@ function addonTable.GetFallbackText(key)
         TEXT_SCALE = "Master Widget Size Scale: ",
         TEXT_TARSCALE = "Focus Target Highlights Scaling: ",
         TEXT_DIST = "Nameplate Horizontal Pixel Spacing Offset: ",
-        TEXT_ALPHA = "Threat Indicator Opacity: ",
-        TEXT_ICON_LABEL = "Custom Icon Name or Asset ID:",
-        TEXT_BROWSE_BTN = "Browse...",
-        TEXT_RESET_BTN  = "Reset Default",
-        TEXT_CUT_EDGES = "Clip Icon Corners (Smooth Rounded Edges)",
-        TEXT_COLOR_ALPHA = "Icon Texture Color Opacity: "
+        TEXT_ALPHA = "Threat Indicator Opacity: "
     }
     return fallbacks[key] or key
 end
@@ -392,7 +234,6 @@ local function RefreshPanelStrings()
     _G[charProfileCheck:GetName() .. "Text"]:SetText(GetText("TEXT_CHARPROFILE")) langLabel:SetText(GetText("TEXT_LANG"))
     tankTestButton:SetText(GetText("TEXT_TANK_TEST"))
     tankTestButton:SetWidth(math.max(150, (tankTestButton:GetTextWidth() or 0) + 24))
-    _G[cutEdgesCheck:GetName() .. "Text"]:SetText(GetText("TEXT_CUT_EDGES"))
     for _, item in ipairs(wispChecks) do
         _G[item.spec[1] .. "Text"]:SetText(GetText(item.spec[3]))
     end
@@ -400,25 +241,11 @@ local function RefreshPanelStrings()
         _G[item.spec[1] .. "Text"]:SetText(GetText(item.spec[3]) .. tostring(currentDB[item.spec[2]] or item.spec[7]))
     end
     
-    customIconLabel:SetText(GetText("TEXT_ICON_LABEL"))
-    if pickerTitle then pickerTitle:SetText(GetText("TEXT_ICON_LABEL")) end
-    
-    -- AUTO-FIT WIDTH COMPU-MATRIX: Automatically updates button sizes dynamically
-    browseIconsBtn:SetText(GetText("TEXT_BROWSE_BTN"))
-    local browseTextWidth = browseIconsBtn:GetTextWidth() or 60
-    browseIconsBtn:SetWidth(math.max(75, browseTextWidth + 20))
-    
-    resetDefaultBtn:SetText(GetText("TEXT_RESET_BTN"))
-    local resetTextWidth = resetDefaultBtn:GetTextWidth() or 90
-    resetDefaultBtn:SetWidth(math.max(120, resetTextWidth + 24))
-    
     if ThreatBuddyForeverDB and currentDB.widgetScale then
         _G[scaleSlider:GetName() .. "Text"]:SetText(GetText("TEXT_SCALE") .. string.format("%.1f", currentDB.widgetScale))
         _G[targetScaleSlider:GetName() .. "Text"]:SetText(GetText("TEXT_TARSCALE") .. string.format("%.2fx", currentDB.targetScale or 1.35))
         _G[offsetSlider:GetName() .. "Text"]:SetText(GetText("TEXT_DIST") .. (currentDB.xOffset or 0) .. "px")
         _G[alphaSlider:GetName() .. "Text"]:SetText(GetText("TEXT_ALPHA") .. string.format("%d%%", math.floor((currentDB.widgetAlpha or 1.0) * 100)))
-        _G[colorAlphaSlider:GetName() .. "Text"]:SetText(GetText("TEXT_COLOR_ALPHA") .. string.format("%d%%", math.floor((currentDB.colorAlpha or 1.0) * 100)))
-
     end
     local currentIdx = 1
     if ThreatBuddyForeverDB then for i = 1, #languages do if ThreatBuddyForeverDB.forcedLocale == languages[i].value then currentIdx = i break end end end
@@ -450,26 +277,6 @@ charProfileCheck:SetScript("OnClick", function(self)
 end)
 
 -- FIXED: Key-by-key text box processing update engine triggers
-iconEditBox:SetScript("OnTextChanged", function(self, userInput)
-    if not userInput then return end -- Shield execution from systemic data cycles loops
-    local path = self:GetText():gsub("^%s*(.-)%s*$", "%1")
-    addonTable.GetDB().customIconPath = (path ~= "") and path or nil
-    
-    if addonTable.RebuildWidgetTextures then addonTable.RebuildWidgetTextures() end
-    if TTP_RefreshAllNameplates then TTP_RefreshAllNameplates() end
-    UpdateTestFrame()
-end)
-
-iconEditBox:SetScript("OnEnterPressed", function(self)
-    self:ClearFocus() -- Keep as focus dropout trigger shortcut
-end)
-
-iconEditBox:SetScript("OnEditFocusLost", function(self)
-    local path = self:GetText():gsub("^%s*(.-)%s*$", "%1")
-    addonTable.GetDB().customIconPath = (path ~= "") and path or nil
-    if addonTable.RebuildWidgetTextures then addonTable.RebuildWidgetTextures() end
-end)
-
 prevBtn:SetScript("OnClick", function() CycleLanguage(-1) end) nextBtn:SetScript("OnClick", function() CycleLanguage(1) end) choiceBtn:SetScript("OnClick", function() CycleLanguage(1) end)
 
 scaleSlider:SetScript("OnValueChanged", function(self, value)
@@ -501,22 +308,6 @@ alphaSlider:SetScript("OnValueChanged", function(self, value)
     if TTP_RefreshAllNameplates then TTP_RefreshAllNameplates() end
     UpdateTestFrame()
 end)
-colorAlphaSlider:SetScript("OnValueChanged", function(self, value)
-    local rounded = math.floor((value * 100) + 0.5) / 100 
-    addonTable.GetDB().colorAlpha = rounded
-    _G[self:GetName() .. "Text"]:SetText(addonTable.GetFallbackText("TEXT_COLOR_ALPHA") .. string.format("%d%%", math.floor(rounded * 100)))
-    if TTP_RefreshAllNameplates then TTP_RefreshAllNameplates() end
-    UpdateTestFrame()
-end)
-cutEdgesCheck:SetScript("OnClick", function(self)
-    local isChecked = (self:GetChecked() == true)
-    addonTable.GetDB().cutIconEdges = isChecked
-    
-    -- Force the active textures engine to apply or strip the mask immediately
-    if addonTable.RebuildWidgetTextures then addonTable.RebuildWidgetTextures() end
-    if TTP_RefreshAllNameplates then TTP_RefreshAllNameplates() end
-    UpdateTestFrame()
-end)
     addonTable.settingsCategoryObject = nil
 
 local function RegisterAddonSettingsCategory()
@@ -538,12 +329,8 @@ syncFrame:SetScript("OnEvent", function(_, event, arg1)
         soundCheck:SetChecked(currentDB.enableSound) highlightCheck:SetChecked(currentDB.highlightTarget) filterCheck:SetChecked(currentDB.filterTrivial)
         charProfileCheck:SetChecked(db.useCharProfile) scaleSlider:SetValue(currentDB.widgetScale or 1.0) targetScaleSlider:SetValue(currentDB.targetScale or 1.35)
         offsetSlider:SetValue(currentDB.xOffset or 0)
-        colorAlphaSlider:SetValue(currentDB.colorAlpha or 1.0)
-        cutEdgesCheck:SetChecked(currentDB.cutIconEdges)
         SyncWispControls(currentDB)
         alphaSlider:SetValue(currentDB.widgetAlpha or 1.0) 
-        
-        if iconEditBox then iconEditBox:SetText(currentDB.customIconPath or "") end
         
         RefreshPanelStrings()
         RegisterAddonSettingsCategory()

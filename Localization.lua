@@ -27,12 +27,7 @@ local defaultLocale = {
     TEXT_TARSCALE = "Focus Target Highlights Scaling: ",
     TEXT_DIST = "Nameplate Horizontal Pixel Spacing Offset: ",
     TEXT_ALPHA = "Threat Indicator Opacity: ",
-    TEXT_ICON_LABEL = "Custom Icon Name or Asset ID:",
-    TEXT_BROWSE_BTN = "Browse...",
-    TEXT_COLOR_ALPHA = "Icon Texture Color Opacity: ",
-    TEXT_CUT_EDGES = "Clip Icon Corners (Smooth Rounded Edges)",
     TEXT_VERSION_ALERT = "A newer version (V%s) is available! Please update your addon to prevent script errors.",
-    TEXT_RESET_BTN  = "Reset Default"
 }
 
 -- Seed the initial table map
@@ -78,12 +73,7 @@ addonTable.Locales["ptBR"] = {
     TEXT_TARSCALE = "Escala de Realce do Alvo Focado: ",
     TEXT_DIST = "Deslocamento Pixel Horizontal das Placas: ",
     TEXT_ALPHA = "Opacidade do Indicador de Ameaça: ",
-    TEXT_ICON_LABEL = "Nome do Ícone Personalizado ou ID do Asset:",
-    TEXT_BROWSE_BTN = "Procurar...",
-    TEXT_COLOR_ALPHA = "Opacidade da Cor do Ícone: ",
-    TEXT_CUT_EDGES = "Cortar Bordas do Ícone (Bordas Arredondadas)",
     TEXT_VERSION_ALERT = "Uma nova versão (V%s) está disponível! Por favor, atualize o addon para evitar erros de script.",
-    TEXT_RESET_BTN  = "Resetar Padrão"
 }
 -- ===========================================================================
 -- ESPAÑOL (esES / esMX)
@@ -108,12 +98,7 @@ local esLocale = {
     TEXT_TARSCALE = "Escala de Resaltado del Objetivo: ",
     TEXT_DIST = "Desplazamiento Pixel Horizontal de Placas: ",
     TEXT_ALPHA = "Opacidad del Indicador de Amenaza: ",
-    TEXT_ICON_LABEL = "Nombre de Icono Personalizado o ID de Asset:",
-    TEXT_BROWSE_BTN = "Examinar...",
-    TEXT_COLOR_ALPHA = "Opacidad del Color del Icono: ",
-    TEXT_CUT_EDGES = "Recortar Bordas del Icono (Bordes Redondeados)",
     TEXT_VERSION_ALERT = "¡Una nueva versión (V%s) está disponible! Por favor, actualiza el addon para evitar errores de script.",
-    TEXT_RESET_BTN  = "Restablecer"
 }
 addonTable.Locales["esES"] = esLocale
 addonTable.Locales["esMX"] = esLocale
@@ -140,12 +125,7 @@ addonTable.Locales["itIT"] = {
     TEXT_TARSCALE = "Scala di Evidenziazione del Bersaglio: ",
     TEXT_DIST = "Distanza Pixel Orizzontale delle Piastre: ",
     TEXT_ALPHA = "Opacità dell'Indicatore di Minaccia: ",
-    TEXT_ICON_LABEL = "Nome Icona Personalizzata o ID dell'Asset:",
-    TEXT_BROWSE_BTN = "Sfoglia...",
-    TEXT_COLOR_ALPHA = "Opacità Colore dell'Icona: ",
-    TEXT_CUT_EDGES = "Arrotonda i Bordi dell'Icona (Angoli Lisci)",
     TEXT_VERSION_ALERT = "È disponibile una nuova versione (V%s)! Aggiorna l'addon per evitare errori di script.",
-    TEXT_RESET_BTN  = "Ripristina Predefinito"
 }
 -- ===========================================================================
 -- FRANÇAIS (frFR)
@@ -170,12 +150,7 @@ addonTable.Locales["frFR"] = {
     TEXT_TARSCALE = "Échelle de Mise en Valeur de la Cible : ",
     TEXT_DIST = "Décalage Pixel Horizontal des Plaques : ",
     TEXT_ALPHA = "Opacité de l'Indicateur de Menace: ",
-    TEXT_ICON_LABEL = "Nom d'Icône Personnalisé ou ID de l'Asset:",
-    TEXT_BROWSE_BTN = "Parcourir...",
-    TEXT_COLOR_ALPHA = "Opacité de la Couleur de l'Icône : ",
-    TEXT_CUT_EDGES = "Arrondir les Angles de l'Icône (Bords Lisses)",
     TEXT_VERSION_ALERT = "Une nouvelle version (V%s) est disponible ! Veuillez mettre à jour l'addon pour éviter des erreurs.",
-    TEXT_RESET_BTN  = "Réinitialiser"
 }
 -- ===========================================================================
 -- DEUTSCH (deDE)
@@ -200,12 +175,7 @@ addonTable.Locales["deDE"] = {
     TEXT_TARSCALE = "Hervorhebungsskalierung des Fokusziels: ",
     TEXT_DIST = "Horizontaler Pixelabstand der Namensplaketten: ",
     TEXT_ALPHA = "Bedrohungsanzeige-Deckkraft: ",
-    TEXT_ICON_LABEL = "Benutzerdefinierter Symbolname oder Asset-ID:",
-    TEXT_BROWSE_BTN = "Durchsuchen...",
-    TEXT_COLOR_ALPHA = "Symbolfarbe-Deckkraft: ",
-    TEXT_CUT_EDGES = "Symbolränder abrunden (Glatte Ecken)",
     TEXT_VERSION_ALERT = "Eine neuere Version (V%s) ist verfügbar! Bitte aktualisiere das Addon, um Skriptfehler zu vermeiden.",
-    TEXT_RESET_BTN  = "Standard zurücksetzen"
 }
 -- ===========================================================================
 -- 日本語 (jaJP)
@@ -230,10 +200,5 @@ addonTable.Locales["jaJP"] = {
     TEXT_TARSCALE = "ターゲット強調表示の拡大倍率：",
     TEXT_DIST = "ネームプレートの水平ピクセルオフセット：",
     TEXT_ALPHA = "脅威インジケータの不透明度：",
-    TEXT_ICON_LABEL = "カスタムアイコン名、またはアセットID：",
-    TEXT_BROWSE_BTN = "参照...",
-    TEXT_COLOR_ALPHA = "アイコンの色の不透明度：",
-    TEXT_CUT_EDGES = "アイコンの角を切り落とす（丸みのあるエッジ）：",
     TEXT_VERSION_ALERT = "新しいバージョン（V%s）が利用可能です！スクリプトエラーを防ぐためにアドオンを更新してください。",
-    TEXT_RESET_BTN  = "デフォルトに戻す"
 }

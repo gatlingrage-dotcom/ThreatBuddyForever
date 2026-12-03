@@ -29,8 +29,6 @@ local function ApplyDatabaseDefaults(db)
     db.targetScale = db.targetScale or 1.35
     db.useCharProfile = (db.useCharProfile == true)
     db.widgetAlpha = db.widgetAlpha or 1.0
-    db.colorAlpha = db.colorAlpha or 1.0
-    db.cutIconEdges = (db.cutIconEdges == true)
     return db
 end
 

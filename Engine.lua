@@ -78,6 +78,7 @@ UpdateSingleWidgetData = function(frame, unit, context)
             playerIsTank, status, rawThreatPercentage = true, 0, 50
         end
     end
+    frame.currentThreatStatus = status
     
     -- Establish native threat color values directly
     local displayColor = { 1.00, 0.55, 0.00 } -- Default Warning Amber

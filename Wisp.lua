@@ -231,6 +231,9 @@ end
 function addonTable.PrintWispDebug()
     local db = addonTable.GetDB and addonTable.GetDB() or {}
     print("TBF wisp: animation=" .. tostring(db.wispAnimation) .. ", combat=" .. tostring(IsCombat())
+        .. ", tank override=" .. tostring(db.forceTankMode == true)
+        .. ", tank detected=" .. tostring(addonTable.IsPlayerTank and addonTable.IsPlayerTank() or false)
+        .. ", target=" .. tostring(mainWispState.combatTarget)
         .. ", PM=" .. tostring(GetProfessionMasterServices() ~= nil))
     print("TBF wisp: " .. nodeStatus .. ", object plate=" .. tostring(objectPlate ~= nil))
     print("TBF wisp: detected=" .. #detectedNearbyObjects .. ", circling=" .. tostring(mainWispState.circlingObject ~= nil)
@@ -337,6 +340,34 @@ local function FindSkinnableObject()
     return nil
 end
 
+local function IsBetterThreatTarget(candidate, current, isPlayerTank)
+    local candidateStatus = candidate.currentThreatStatus
+    local currentStatus = current.currentThreatStatus
+    local candidateHasStatus = type(candidateStatus) == "number"
+    local currentHasStatus = type(currentStatus) == "number"
+
+    if candidateHasStatus ~= currentHasStatus then
+        return candidateHasStatus
+    end
+    if candidateHasStatus and candidateStatus ~= currentStatus then
+        if isPlayerTank then return candidateStatus < currentStatus end
+        return candidateStatus > currentStatus
+    end
+
+    local candidateThreat = candidate.currentThreatDisplayValue
+    local currentThreat = current.currentThreatDisplayValue
+    local candidateHasThreat = type(candidateThreat) == "number"
+    local currentHasThreat = type(currentThreat) == "number"
+    if candidateHasThreat ~= currentHasThreat then
+        return candidateHasThreat
+    end
+    if candidateHasThreat and candidateThreat ~= currentThreat then
+        if isPlayerTank then return candidateThreat < currentThreat end
+        return candidateThreat > currentThreat
+    end
+    return false
+end
+
 local function UpdateMainWisp(elapsed, db)
     if not db.wispAnimation then
         HideWisp(mainWisp)
@@ -361,6 +392,7 @@ local function UpdateMainWisp(elapsed, db)
     end
     
     if not IsCombat() then
+        mainWispState.combatTarget = nil
         local screenWidth = UIParent:GetWidth()
         local screenHeight = UIParent:GetHeight()
         local margin = 100
@@ -466,42 +498,34 @@ local function UpdateMainWisp(elapsed, db)
         end
         
         local activeWidgets = addonTable.activeWidgets or {}
-        local targetThreat = nil
         local targetWidget = nil
-        local fallbackWidget = nil
         local currentTargetWidget = nil
         
         -- Determine if player is tank
-        local isPlayerTank = false
+        local isPlayerTank = db.forceTankMode == true
         if addonTable.IsPlayerTank then
-            isPlayerTank = addonTable.IsPlayerTank()
+            isPlayerTank = isPlayerTank or addonTable.IsPlayerTank()
         end
         
-        for _, widget in pairs(activeWidgets) do
+        for unit, widget in pairs(activeWidgets) do
             if widget and widget:IsVisible() then
-                fallbackWidget = fallbackWidget or widget
                 if widget.unit and UnitIsUnit(widget.unit, "target") then
                     currentTargetWidget = widget
                 end
 
-                local threat = widget.currentThreatDisplayValue
-
-                if type(threat) == "number" then
-                    if targetThreat == nil then
-                        targetThreat = threat
-                        targetWidget = widget
-                    elseif isPlayerTank and threat < targetThreat then
-                        targetThreat = threat
-                        targetWidget = widget
-                    elseif not isPlayerTank and threat > targetThreat then
-                        targetThreat = threat
-                        targetWidget = widget
-                    end
+                if targetWidget == nil or IsBetterThreatTarget(widget, targetWidget, isPlayerTank) then
+                    targetWidget = widget
+                    mainWispState.combatTarget = tostring(unit) .. " (" ..
+                        tostring(widget.currentThreatDisplayValue) .. "%, status " ..
+                        tostring(widget.currentThreatStatus) .. ")"
                 end
             end
         end
 
-        targetWidget = targetWidget or currentTargetWidget or fallbackWidget
+        targetWidget = targetWidget or currentTargetWidget
+        if not targetWidget then
+            mainWispState.combatTarget = nil
+        end
         
         if targetWidget then
             local combatSize = (db.wispCombatSize or 250) * 1.5

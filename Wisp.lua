@@ -198,6 +198,7 @@ local function FindNearestStaticNode(maxSquared)
     return bestSquared, bestNorth, bestWest
 end
 
+local objectPlate, objectUnit
 local function FindNearestKnownNode()
     local maxSquared = NODE_RANGE_YARDS * NODE_RANGE_YARDS
     local source = "live scan"
@@ -236,8 +237,6 @@ function addonTable.PrintWispDebug()
         .. ", shown=" .. tostring(mainWisp and mainWisp:IsShown() or false))
 end
 
-local objectPlate
-
 -- Game objects (herbs, veins, quest items, ...) get a nameplate unit on WoW Forever
 local function FindObjectPlate()
     if not (C_NamePlate and C_NamePlate.GetNamePlateForUnit and UnitIsGameObject) then return end
@@ -252,8 +251,29 @@ local function FindObjectPlate()
 end
 
 local plateProbe
--- Plates are restricted, so measure through an unrestricted probe; returns nil if blocked
-local function GetPlateScreenPosition(plate)
+-- Nameplates can't be measured, so project the object's world position (relative to the player) onto the screen
+local function GetPlateScreenPosition(plate, unit)
+    if unit and UnitPosition then
+        local ok, objY, objX = pcall(UnitPosition, unit)
+        local okPlayer, playerY, playerX = pcall(UnitPosition, "player")
+        if ok and okPlayer and type(objX) == "number" and type(playerX) == "number"
+            and not (issecretvalue and (issecretvalue(objX) or issecretvalue(objY))) then
+            local north, west = objX - playerX, objY - playerY
+            local facing = GetPlayerFacing and GetPlayerFacing()
+            if type(facing) ~= "number" or (issecretvalue and issecretvalue(facing)) then facing = 0 end
+            local atan2 = math.atan2 or math.atan
+            local relative = atan2(-west, north) + facing
+            local distance = math.sqrt(north * north + west * west)
+            local width, height = UIParent:GetWidth(), UIParent:GetHeight()
+            local x, y = width / 2, height * 0.35
+            if distance > 8 then
+                local reach = math.min(1, distance / 60) * height * 0.35
+                x = width / 2 + math.sin(relative) * reach * 1.3
+                y = height * 0.45 + math.cos(relative) * reach
+            end
+            return math.max(80, math.min(width - 80, x)), math.max(80, math.min(height - 80, y))
+        end
+    end
     plateProbe = plateProbe or CreateFrame("Frame", nil, UIParent)
     plateProbe:SetSize(1, 1)
     plateProbe:ClearAllPoints()
@@ -273,7 +293,7 @@ end
 
 local function ScanForNearbyObjects()
     detectedNearbyObjects = {}
-    objectPlate = FindObjectPlate()
+    objectPlate, objectUnit = FindObjectPlate()
 
     -- A hovered object under the cursor that looks gatherable
     if GameTooltip and GameTooltip:IsShown() and GameTooltipTextLeft1 then
@@ -347,7 +367,7 @@ local function UpdateMainWisp(elapsed, db)
         
         local skinnableObject
         if objectPlate and objectPlate:IsShown() then
-            local px, py = GetPlateScreenPosition(objectPlate)
+            local px, py = GetPlateScreenPosition(objectPlate, objectUnit)
             if px then
                 skinnableObject = { x = px, y = py + 40 }
             else

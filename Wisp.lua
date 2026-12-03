@@ -147,7 +147,29 @@ end
 
 local nodeStatus = "not scanned yet"
 
-local function FindNearestKnownNode()
+-- Nearest node ProfessionMaster's live scan reports, as yards north and west of the player
+local function FindNearestLiveNode(maxSquared)
+    local pm = _G.professionMaster
+    if type(pm) ~= "table" or not pm.GetService then return end
+    local ok, scanService = pcall(pm.GetService, pm, "minimap-scan")
+    if not ok or type(scanService) ~= "table" or type(scanService.nodes) ~= "table" or #scanService.nodes == 0 then return end
+    local ok2, view = pcall(scanService.ReadView, scanService, {})
+    if not ok2 or not view then return end
+    local bestNorth, bestWest, bestSquared
+    for _, node in ipairs(scanService.nodes) do
+        if node.instance == view.instance and node.worldX and node.worldY then
+            local north, west = node.worldX - view.x, node.worldY - view.y
+            local squared = north * north + west * west
+            if squared < maxSquared and (not bestSquared or squared < bestSquared) then
+                bestSquared, bestNorth, bestWest = squared, north, west
+            end
+        end
+    end
+    return bestSquared, bestNorth, bestWest
+end
+
+-- Nearest herb or ore spot of ProfessionMaster's static database
+local function FindNearestStaticNode(maxSquared)
     if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition) then nodeStatus = "no C_Map API" return end
     local mapId = C_Map.GetBestMapForUnit("player")
     if not mapId or (issecretvalue and issecretvalue(mapId)) then nodeStatus = "no map id" return end
@@ -161,19 +183,30 @@ local function FindNearestKnownNode()
     local vectors = GetMapVectors(mapId)
     if not vectors then nodeStatus = "map " .. mapId .. ": no world coordinates" return end
 
-    local bestNorth, bestWest
-    local bestSquared = NODE_RANGE_YARDS * NODE_RANGE_YARDS
+    local bestNorth, bestWest, bestSquared
     for i = 1, #list do
         local node = list[i]
         local dx, dy = node.x - playerX, node.y - playerY
         local north = dx * vectors.ax + dy * vectors.bx
         local west = dx * vectors.ay + dy * vectors.by
         local squared = north * north + west * west
-        if squared < bestSquared then
+        if squared < maxSquared and (not bestSquared or squared < bestSquared) then
             bestSquared, bestNorth, bestWest = squared, north, west
         end
     end
-    if not bestNorth then nodeStatus = string.format("map %d: %d spots known, none within %d yards", mapId, #list, NODE_RANGE_YARDS) return end
+    if not bestSquared then nodeStatus = string.format("map %d: %d spots known, none within %d yards", mapId, #list, NODE_RANGE_YARDS) end
+    return bestSquared, bestNorth, bestWest
+end
+
+local function FindNearestKnownNode()
+    local maxSquared = NODE_RANGE_YARDS * NODE_RANGE_YARDS
+    local source = "live scan"
+    local bestSquared, bestNorth, bestWest = FindNearestLiveNode(maxSquared)
+    if not bestSquared then
+        source = "database"
+        bestSquared, bestNorth, bestWest = FindNearestStaticNode(maxSquared)
+    end
+    if not bestSquared then return end
 
     local facing = GetPlayerFacing and GetPlayerFacing()
     if type(facing) ~= "number" or (issecretvalue and issecretvalue(facing)) then facing = 0 end
@@ -190,7 +223,7 @@ local function FindNearestKnownNode()
     end
     x = math.max(80, math.min(width - 80, x))
     y = math.max(80, math.min(height - 80, y))
-    nodeStatus = string.format("nearest spot %.0f yards, wisp target at %.0f,%.0f", distance, x, y)
+    nodeStatus = string.format("nearest spot %.0f yards (%s), wisp target at %.0f,%.0f", distance, source, x, y)
     return { x = x, y = y, name = "node" }
 end
 

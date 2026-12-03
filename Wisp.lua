@@ -251,6 +251,20 @@ local function FindObjectPlate()
     end
 end
 
+local plateProbe
+-- Plates are restricted, so measure through an unrestricted probe; returns nil if blocked
+local function GetPlateScreenPosition(plate)
+    plateProbe = plateProbe or CreateFrame("Frame", nil, UIParent)
+    plateProbe:SetSize(1, 1)
+    plateProbe:ClearAllPoints()
+    plateProbe:SetPoint("CENTER", plate, "BOTTOM", 0, 0)
+    local ok, x, y = pcall(plateProbe.GetCenter, plateProbe)
+    if not ok or not x or not y then return end
+    if issecretvalue and (issecretvalue(x) or issecretvalue(y)) then return end
+    local scale = plateProbe:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    return x * scale, y * scale
+end
+
 local function MatchesResourceWord(text)
     for _, keyword in ipairs({ "herb", "ore", "vein", "deposit", "flower", "plant", "mining", "herbalism", "treasure", "quest" }) do
         if string.find(text, "%f[%a]" .. keyword .. "%f[%A]") then return true end
@@ -331,15 +345,22 @@ local function UpdateMainWisp(elapsed, db)
         local screenHeight = UIParent:GetHeight()
         local margin = 100
         
+        local skinnableObject
         if objectPlate and objectPlate:IsShown() then
-            mainWispState.circleAngle = mainWispState.circleAngle + (db.wispRoamSpeed or 100) * elapsed * 0.03
-            mainWisp:ClearAllPoints()
-            mainWisp:SetPoint("CENTER", objectPlate, "BOTTOM",
-                math.cos(mainWispState.circleAngle) * 50, math.sin(mainWispState.circleAngle) * 50 + 40)
-            ShowWisp(mainWisp, (db.wispRoamSize or 24) * 1.5)
-            return
+            local px, py = GetPlateScreenPosition(objectPlate)
+            if px then
+                skinnableObject = { x = px, y = py + 40 }
+            else
+                -- Position can't be measured: fall back to anchoring (no travel)
+                mainWispState.circleAngle = (mainWispState.circleAngle or 0) + (db.wispRoamSpeed or 100) * elapsed * 0.03
+                mainWisp:ClearAllPoints()
+                mainWisp:SetPoint("CENTER", objectPlate, "BOTTOM",
+                    math.cos(mainWispState.circleAngle) * 50, math.sin(mainWispState.circleAngle) * 50 + 40)
+                ShowWisp(mainWisp, (db.wispRoamSize or 24) * 1.5)
+                return
+            end
         end
-                local skinnableObject = FindSkinnableObject()
+        skinnableObject = skinnableObject or FindSkinnableObject()
         
         if skinnableObject then
             if not mainWispState.circlingObject then mainWispState.circleAngle = 0 end

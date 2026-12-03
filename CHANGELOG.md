@@ -7,6 +7,12 @@ All notable changes to **ThreatBuddyForever** will be documented in this file. T
 
 All notable changes to this project are documented in this file.
 
+## - v2.3.1
+## - 2026-12-03
+### 🔧 Fixed
+- **Tank Wisp Target Selection:** Rank visible mobs by threat status and then readable threat percentage, so tanks can use the Wisp to identify the lowest-threat mob to select even when percentages are protected.
+- **Combat Wisp Fallback:** Keep the Wisp visible by falling back to the current target or another visible mob when threat data cannot be read. `/tbf wisp` now reports tank mode and the selected combat target for troubleshooting.
+
 ## - v2.3.0
 ## - 2026-12-03
 ### ➖ Removed
@@ -21,7 +27,7 @@ All notable changes to this project are documented in this file.
 - **Independent Wisp Controller:** Added a roaming Wisp outside combat and separate Wisps at visible threat indicators in combat. Added mode-specific enable and size settings, roaming speed and stop duration, and configurable player, target, and action-bar destinations. Model rendering and movement still need in-game verification.
 - **Experimental Wisp Reset:** Clear the game model when Glow is disabled or a widget is recycled, and reload it when needed. This provides a way to reset a distorted model without reloading the UI; the visual fix still needs in-game verification.
 - **Tank Test Preview:** Added `/tbf test tank [secure|warning|lost]` to preview tank colors and aggro-loss scaling without changing your actual role (the options-panel button was later replaced by the Tank Test Inversion checkbox). The test widget is kept separate from live nameplate recycling.
-- **Combat Wisp Targeting:** In combat the wisp follows the mob that matters most: the lowest-threat mob when tanking, the highest-threat mob otherwise.
+- **Combat Wisp Targeting:** In combat, the Wisp ranks visible mobs by threat status first, then readable threat percentage: lowest for tanks and highest for non-tanks. This lets tank targeting work when percentages are protected. If threat data is unavailable, it falls back to the current target or another visible mob.
 - **Wisp Cleanup:** Removed the older sprite and retained the game wisp model, controlled by the Glow setting.
 - **Protected Threat Status Fallback:** Try the separate threat-status API when detailed status is protected or unavailable, allowing threat text colors when that API provides an accessible status. Protected results still remain neutral.
 - **Threat Text Colors:** Color protected percentage text using the accessible threat status when available; retain neutral text when that status is protected or unavailable.

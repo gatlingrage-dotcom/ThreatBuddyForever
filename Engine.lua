@@ -197,6 +197,12 @@ local function FindRightmostFrame(anchor)
     if level and level:IsShown() then return level end
     return anchor.HealthBarsContainer or anchor.healthBar or anchor
 end
+-- Picks the rightmost known nameplate piece. Nameplate frames are restricted, so they must not be measured, only anchored to.
+local function FindRightmostFrame(anchor)
+    local level = anchor.LevelFrame
+    if level and level:IsShown() then return level end
+    return anchor.HealthBarsContainer or anchor.healthBar or anchor
+end
 
 -- MASTER MULTI-NAMEPLATE ITERATOR LOOP (V7.5.0 - DUNGEON SECRET STRING SAFE)
 function TTP_RefreshAllNameplates()
@@ -281,6 +287,14 @@ function TTP_RefreshAllNameplates()
                     if addonTable.UpdateCombatWispLevel then addonTable.UpdateCombatWispLevel(frame) end
                     if frame.textLayer then frame.textLayer:SetFrameLevel(frame:GetFrameLevel() + 2) end
                     frame:SetPoint("LEFT", pointFrame, "RIGHT", -100, 0) 
+
+                    -- Offsets are multiplied by the frame's own scale, so divide it out to keep a constant gap
+                    local frameScale = frame:GetScale()
+                    if not frameScale or frameScale <= 0 then frameScale = 1 end
+                    frame:ClearAllPoints() 
+                    local pointFrame = FindRightmostFrame(anchor)
+                    frame:SetFrameLevel(anchor:GetFrameLevel() + 20)
+                    frame:SetPoint("LEFT", pointFrame, "RIGHT", (addonTable.BaseOffset + (currentDB.xOffset or 0)) / frameScale, 0) 
 
                 else 
                     if activeWidgets[unit] then 

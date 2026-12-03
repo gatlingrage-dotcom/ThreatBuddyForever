@@ -7,6 +7,11 @@ All notable changes to **ThreatBuddyForever** will be documented in this file. T
 
 All notable changes to this project are documented in this file.
 
+## - v2.3.2
+## - 2026-12-03
+### 🔧 Fixed
+- **Nameplate Indicator Position:** Anchor the percentage by its center rather than the edge of its large frame, keeping it close to the nameplate at different widget scales. The horizontal offset slider adjusts its default position from -100 to +100 pixels.
+
 ## - v2.3.1
 ## - 2026-12-03
 ### 🔧 Fixed

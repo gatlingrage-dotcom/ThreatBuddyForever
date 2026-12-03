@@ -1,6 +1,6 @@
 local ADDON_NAME, addonTable = ...
 
-addonTable.Version = "2.3.1"
+addonTable.Version = "2.3.2"
 
 -- Expose internal caching nodes safely across separate files
 addonTable.activeWidgets = addonTable.activeWidgets or {}

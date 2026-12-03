@@ -1,6 +1,6 @@
 ## Interface: 16001
-## Title: ThreatBuddyForever |cff00ff00V2.3.1|r
-## Version: 2.3.1
+## Title: ThreatBuddyForever |cff00ff00V2.3.2|r
+## Version: 2.3.2
 ## Author: MeiaDeLeite
 ## Notes: A smart multi-target threat signal light with Tank/DPS auto-inversion, audio alerts, and per-character profiles.
 ## SavedVariables: ThreatBuddyForeverDB

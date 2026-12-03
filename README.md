@@ -30,7 +30,7 @@ Type `/tbf` in chat to open the customized interface within WoW's native options
 * **Stacked Sliders Configuration:**
   * *Master Size (Scale):* Controls the baseline size of widgets (0.5x to 2.0x).
   * *Target Highlight Size:* Customizes your active target's widget size (1.0x to 2.5x).
-  * *Lateral Distance:* Adjusts how many pixels to the right the widget sits away from the nameplate.
+  * *Lateral Distance:* Moves the widget from its default position by -100 to +100 pixels; 0 is the default.
   * *Threat Indicator Opacity:* Controls text percentage number fade levels (10% to 100%).
 
 The update interval defaults to 0.08 seconds. Existing saved update intervals remain in effect, although the update-frequency slider has been removed.

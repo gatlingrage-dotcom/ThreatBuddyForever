@@ -177,8 +177,8 @@ _G[targetScaleSlider:GetName() .. "Low"]:SetText("1.0x") _G[targetScaleSlider:Ge
 _G[targetScaleSlider:GetName() .. "Text"]:ClearAllPoints() _G[targetScaleSlider:GetName() .. "Text"]:SetPoint("BOTTOMLEFT", targetScaleSlider, "TOPLEFT", 0, 6)
 
 offsetSlider:SetPoint("TOPLEFT", targetScaleSlider, "BOTTOMLEFT", 0, -55)
-offsetSlider:SetWidth(200) offsetSlider:SetMinMaxValues(0, 50) offsetSlider:SetValueStep(2) offsetSlider:SetObeyStepOnDrag(true)
-_G[offsetSlider:GetName() .. "Low"]:SetText("0") _G[offsetSlider:GetName() .. "High"]:SetText("50")
+offsetSlider:SetWidth(200) offsetSlider:SetMinMaxValues(-100, 100) offsetSlider:SetValueStep(1) offsetSlider:SetObeyStepOnDrag(true)
+_G[offsetSlider:GetName() .. "Low"]:SetText("-100") _G[offsetSlider:GetName() .. "High"]:SetText("100")
 _G[offsetSlider:GetName() .. "Text"]:ClearAllPoints() _G[offsetSlider:GetName() .. "Text"]:SetPoint("BOTTOMLEFT", offsetSlider, "TOPLEFT", 0, 6)
 
 alphaSlider:SetPoint("TOPLEFT", offsetSlider, "BOTTOMLEFT", 0, -55)
@@ -301,7 +301,7 @@ targetScaleSlider:SetScript("OnValueChanged", function(self, value)
     UpdateTestFrame()
 end)
 offsetSlider:SetScript("OnValueChanged", function(self, value)
-    local rounded = math.floor(value) addonTable.GetDB().xOffset = rounded
+    local rounded = math.floor(value + 0.5) addonTable.GetDB().xOffset = rounded
     _G[self:GetName() .. "Text"]:SetText(addonTable.GetFallbackText("TEXT_DIST") .. rounded .. "px")
     if type(TTP_RefreshAllNameplates) == "function" then TTP_RefreshAllNameplates() end
 end)

@@ -10,7 +10,7 @@ All notable changes to this project are documented in this file.
 ## - v2.3.0
 ## - 2026-11-11
 ### 🔧 Fixed
-- **Wisp Herb and Vein Tracing:** The minimap probe the wisp used no longer works on the current client (ProfessionMaster disabled it for the same reason), and herb names never matched its keyword list. The wisp now reads ProfessionMaster's herb and ore position database for your zone (no profession or tracking needed), points toward the nearest node within 100 yards relative to where you face, and circles it. Requires ProfessionMaster; in-game verification is still needed.
+- **Wisp Herb, Vein and Quest Object Tracing:** Out of combat the wisp now flies to and circles nearby gatherable and interactable objects (herbs, ore veins, skinnable mobs, quest objects). It uses the game's own object nameplates and sets the required soft-target settings itself, so it is standalone and does not need ProfessionMaster (ProfessionMaster's node data is only an optional fallback). Added `/tbf wisp` for diagnostics. In-game verification is still needed.
 - **Wisp Settings Visibility:** Moved Wisp controls directly below the Glow switch and extended the options panel's scrollable area.
 - **Roaming Wisp Visibility:** Load the model after showing its frame and place roaming stops beside UI elements instead of underneath them; raise the roaming model's frame level. In-game verification is still needed.
 - **Independent Wisp Controller:** Added a roaming Wisp outside combat and separate Wisps at visible threat indicators in combat. Added mode-specific enable and size settings, roaming speed and stop duration, and configurable player, target, and action-bar destinations. Model rendering and movement still need in-game verification.

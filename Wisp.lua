@@ -256,7 +256,9 @@ local function ScanForNearbyObjects()
         end
     end
 
-    local node = FindNearestKnownNode()
+    local node = nil
+    local ok, result = pcall(FindNearestKnownNode)
+    if ok then node = result else nodeStatus = "error: " .. tostring(result) end
     if node then table.insert(detectedNearbyObjects, node) end
 end
 

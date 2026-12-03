@@ -203,6 +203,7 @@ function addonTable.GetFallbackText(key)
         TEXT_FILTER = "Filter out Trivial Mobs & Background Totems",
         TEXT_CHARPROFILE = "Use Separate Character Profiles (Ignore Global Settings)",
         TEXT_TANK_TEST = "Test Tank Aggro Loss",
+        TEXT_PLAY = "Play",
         TEXT_WISP_ROAM = "Enable roaming Wisp outside combat",
         TEXT_WISP_COMBAT = "Enable Wisps on combat threat indicators",
         TEXT_WISP_PLAYER = "Roaming: visit player frame",
@@ -232,7 +233,7 @@ local function RefreshPanelStrings()
     _G[petCheck:GetName() .. "Text"]:SetText(GetText("TEXT_PET")) _G[soundCheck:GetName() .. "Text"]:SetText(GetText("TEXT_SOUND"))
     _G[highlightCheck:GetName() .. "Text"]:SetText(GetText("TEXT_HIGHLIGHT")) _G[filterCheck:GetName() .. "Text"]:SetText(GetText("TEXT_FILTER"))
     _G[charProfileCheck:GetName() .. "Text"]:SetText(GetText("TEXT_CHARPROFILE")) langLabel:SetText(GetText("TEXT_LANG"))
-    tankTestButton:SetText(GetText("TEXT_TANK_TEST"))
+    tankTestButton:SetText(GetText("TEXT_TANK_TEST")) playButton:SetText(GetText("TEXT_PLAY"))
     tankTestButton:SetWidth(math.max(150, (tankTestButton:GetTextWidth() or 0) + 24))
     for _, item in ipairs(wispChecks) do
         _G[item.spec[1] .. "Text"]:SetText(GetText(item.spec[3]))

@@ -468,8 +468,6 @@ local function UpdateMainWisp(elapsed, db)
         local activeWidgets = addonTable.activeWidgets or {}
         local targetThreat = nil
         local targetWidget = nil
-        local losingAggroThreat = nil
-        local losingAggroWidget = nil
         
         -- Determine if player is tank
         local isPlayerTank = false
@@ -477,28 +475,23 @@ local function UpdateMainWisp(elapsed, db)
             isPlayerTank = addonTable.IsPlayerTank()
         end
         
-        for unit, widget in pairs(activeWidgets) do
+        for _, widget in pairs(activeWidgets) do
             if widget and widget:IsVisible() then
-                local threat = widget.currentThreatDisplayValue or 0
+                local threat = widget.currentThreatDisplayValue
 
-                if isPlayerTank then
-                    if widget.tankLostAggro and (losingAggroThreat == nil or threat < losingAggroThreat) then
-                        losingAggroThreat = threat
-                        losingAggroWidget = widget
-                    end
-                    if targetThreat == nil or threat < targetThreat then
+                if type(threat) == "number" then
+                    if targetThreat == nil then
+                        targetThreat = threat
+                        targetWidget = widget
+                    elseif isPlayerTank and threat < targetThreat then
+                        targetThreat = threat
+                        targetWidget = widget
+                    elseif not isPlayerTank and threat > targetThreat then
                         targetThreat = threat
                         targetWidget = widget
                     end
-                elseif targetThreat == nil or threat > targetThreat then
-                    targetThreat = threat
-                    targetWidget = widget
                 end
             end
-        end
-
-        if isPlayerTank and losingAggroWidget then
-            targetWidget = losingAggroWidget
         end
         
         if targetWidget then

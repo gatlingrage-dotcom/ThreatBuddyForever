@@ -99,7 +99,6 @@ UpdateSingleWidgetData = function(frame, unit, context)
 
     -- Emphasize mobs attacking teammates when the player is a tank but lacks top threat.
     local tankLostAggro = playerIsTank and isTargetingGroupMember and status ~= nil and (status < 3)
-    frame.tankLostAggro = tankLostAggro
 
     -- DYNAMIC SIZE SCALE LAYER: Automatically grows 40% larger if you lose aggro!
     local currentScale = currentDB.widgetScale or 1.0

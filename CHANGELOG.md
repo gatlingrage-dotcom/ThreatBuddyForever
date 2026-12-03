@@ -8,7 +8,7 @@ All notable changes to **ThreatBuddyForever** will be documented in this file. T
 All notable changes to this project are documented in this file.
 
 ## - v2.3.0
-## - 2026-11-11
+## - 2026-12-03
 ### ➖ Removed
 - **Custom Icon Options:** Removed the custom icon name/asset ID box, the icon browser, "Clip Icon Corners", and the icon opacity slider. The threat indicator is now the colored percentage plus the wisp; old saved icon settings are ignored.
 ### 🔧 Changed

@@ -11,6 +11,9 @@ All notable changes to this project are documented in this file.
 ## - 2026-11-11
 ### ➖ Removed
 - **Custom Icon Options:** Removed the custom icon name/asset ID box, the icon browser, "Clip Icon Corners", and the icon opacity slider. The threat indicator is now the colored percentage plus the wisp; old saved icon settings are ignored.
+### 🔧 Changed
+- **Tank Test Inversion:** The "Test Tank Aggro Loss" button is now a checkbox that makes the addon treat you as the tank regardless of spec (colors, alerts, combat wisp). Saved per profile, off by default.
+- **Translations:** All wisp options and the Play button are localized in all 7 languages; the Play button now sits beside the sound label and auto-sizes.
 ### 🔧 Fixed
 - **Wisp Herb, Vein and Quest Object Tracing:** Out of combat the wisp now flies to and circles nearby gatherable and interactable objects (herbs, ore veins, skinnable mobs, quest objects). It uses the game's own object nameplates and sets the required soft-target settings itself, so it is standalone and does not need ProfessionMaster (ProfessionMaster's node data is only an optional fallback). Added `/tbf wisp` for diagnostics. In-game verification is still needed.
 - **Wisp Settings Visibility:** Moved Wisp controls directly below the Glow switch and extended the options panel's scrollable area.

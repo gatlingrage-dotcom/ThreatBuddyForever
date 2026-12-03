@@ -28,6 +28,7 @@ local function ApplyDatabaseDefaults(db)
     db.filterTrivial = (db.filterTrivial ~= false)
     db.targetScale = db.targetScale or 1.35
     db.useCharProfile = (db.useCharProfile == true)
+    db.forceTankMode = (db.forceTankMode == true)
     db.widgetAlpha = db.widgetAlpha or 1.0
     return db
 end

@@ -142,10 +142,12 @@ filterCheck:SetPoint("TOPLEFT", highlightCheck, "BOTTOMLEFT", 0, -10)
 local charProfileCheck = CreateFrame("CheckButton", "TBFCharProfileCheckButton", scrollChild, "InterfaceOptionsCheckButtonTemplate")
 charProfileCheck:SetPoint("TOPLEFT", filterCheck, "BOTTOMLEFT", 0, -10)
 
-local tankTestButton = CreateFrame("Button", "TBFTankTestButton", scrollChild, "UIPanelButtonTemplate")
-tankTestButton:SetSize(150, 22)
-tankTestButton:SetPoint("TOPLEFT", charProfileCheck, "BOTTOMLEFT", 0, -12)
-tankTestButton:SetScript("OnClick", function() SlashCmdList.THREATBUDDYFOREVER("test tank") end)
+local tankTestButton = CreateFrame("CheckButton", "TBFTankTestCheckButton", scrollChild, "InterfaceOptionsCheckButtonTemplate")
+tankTestButton:SetPoint("TOPLEFT", charProfileCheck, "BOTTOMLEFT", 0, -10)
+tankTestButton:SetScript("OnClick", function(self)
+    addonTable.GetDB().forceTankMode = self:GetChecked() == true
+    if type(TTP_RefreshAllNameplates) == "function" then TTP_RefreshAllNameplates() end
+end)
 local langLabel = scrollChild:CreateFontString(nil, "ARTWORK", "GameFontNormal")langLabel:SetPoint("TOPLEFT", tankTestButton, "BOTTOMLEFT", 0, -25)
 
 local prevBtn = CreateFrame("Button", nil, scrollChild, "UIPanelButtonTemplate")
@@ -202,7 +204,7 @@ function addonTable.GetFallbackText(key)
         TEXT_HIGHLIGHT = "Scale Target Widget Focus Highlighting",
         TEXT_FILTER = "Filter out Trivial Mobs & Background Totems",
         TEXT_CHARPROFILE = "Use Separate Character Profiles (Ignore Global Settings)",
-        TEXT_TANK_TEST = "Test Tank Aggro Loss",
+        TEXT_TANK_TEST = "Tank Test Inversion (act as Tank regardless of spec)",
         TEXT_PLAY = "Play",
         TEXT_WISP_ROAM = "Enable roaming Wisp outside combat",
         TEXT_WISP_COMBAT = "Enable Wisps on combat threat indicators",
@@ -233,9 +235,8 @@ local function RefreshPanelStrings()
     _G[petCheck:GetName() .. "Text"]:SetText(GetText("TEXT_PET")) _G[soundCheck:GetName() .. "Text"]:SetText(GetText("TEXT_SOUND"))
     _G[highlightCheck:GetName() .. "Text"]:SetText(GetText("TEXT_HIGHLIGHT")) _G[filterCheck:GetName() .. "Text"]:SetText(GetText("TEXT_FILTER"))
     _G[charProfileCheck:GetName() .. "Text"]:SetText(GetText("TEXT_CHARPROFILE")) langLabel:SetText(GetText("TEXT_LANG"))
-    tankTestButton:SetText(GetText("TEXT_TANK_TEST")) playButton:SetText(GetText("TEXT_PLAY"))
+    _G[tankTestButton:GetName() .. "Text"]:SetText(GetText("TEXT_TANK_TEST")) tankTestButton:SetChecked(currentDB.forceTankMode == true) playButton:SetText(GetText("TEXT_PLAY"))
     playButton:SetWidth(math.max(60, (playButton:GetFontString():GetStringWidth() or 0) + 24))
-    tankTestButton:SetWidth(math.max(150, (tankTestButton:GetTextWidth() or 0) + 24))
     for _, item in ipairs(wispChecks) do
         _G[item.spec[1] .. "Text"]:SetText(GetText(item.spec[3]))
     end

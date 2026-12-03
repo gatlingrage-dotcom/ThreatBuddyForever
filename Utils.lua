@@ -8,6 +8,8 @@ local string_find = string.find
 
 -- HARDWARE ROLE DESIGNATOR: ULTRA CLEAN AUTOMATED ROLE DETECTION
 function addonTable.IsPlayerTank()
+    local db = addonTable.GetDB and addonTable.GetDB()
+    if db and db.forceTankMode then return true end
     -- 1. PRIMARY INSTANCE TRACKER: Check Blizzard's official secure dungeon role assignment
     if UnitGroupRolesAssigned then
         local assignedRole = UnitGroupRolesAssigned("player")

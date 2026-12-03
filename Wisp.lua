@@ -482,6 +482,13 @@ controller:SetScript("OnEvent", function(_, event, arg1)
         end
     elseif event == "PLAYER_LOGIN" then 
         ready = true
+        -- Same settings ProfessionMaster uses so game objects get nameplates
+        pcall(function()
+            SetCVar("SoftTargetInteract", 3)
+            SetCVar("SoftTargetIconGameObject", 1)
+            SetCVar("SoftTargetInteractArc", 2)
+            SetCVar("SoftTargetInteractRange", 30)
+        end)
         for _, model in ipairs(pool) do
             HideWisp(model)
         end

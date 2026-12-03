@@ -468,6 +468,8 @@ local function UpdateMainWisp(elapsed, db)
         local activeWidgets = addonTable.activeWidgets or {}
         local targetThreat = nil
         local targetWidget = nil
+        local fallbackWidget = nil
+        local currentTargetWidget = nil
         
         -- Determine if player is tank
         local isPlayerTank = false
@@ -477,6 +479,11 @@ local function UpdateMainWisp(elapsed, db)
         
         for _, widget in pairs(activeWidgets) do
             if widget and widget:IsVisible() then
+                fallbackWidget = fallbackWidget or widget
+                if widget.unit and UnitIsUnit(widget.unit, "target") then
+                    currentTargetWidget = widget
+                end
+
                 local threat = widget.currentThreatDisplayValue
 
                 if type(threat) == "number" then
@@ -493,6 +500,8 @@ local function UpdateMainWisp(elapsed, db)
                 end
             end
         end
+
+        targetWidget = targetWidget or currentTargetWidget or fallbackWidget
         
         if targetWidget then
             local combatSize = (db.wispCombatSize or 250) * 1.5

@@ -7,6 +7,12 @@ All notable changes to **ThreatBuddyForever** will be documented in this file. T
 
 All notable changes to this project are documented in this file.
 
+## - v2.3.1
+## - 2026-12-03
+### 🔧 Fixed
+- **Tank Wisp Target Selection:** Rank visible mobs by threat status and then readable threat percentage, so tanks can use the Wisp to identify the lowest-threat mob to select even when percentages are protected.
+- **Combat Wisp Fallback:** Keep the Wisp visible by falling back to the current target or another visible mob when threat data cannot be read. `/tbf wisp` now reports tank mode and the selected combat target for troubleshooting.
+
 ## - v2.3.0
 ## - 2026-12-03
 ### ➖ Removed

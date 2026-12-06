@@ -7,9 +7,21 @@ All notable changes to **ThreatBuddyForever** will be documented in this file. T
 
 All notable changes to this project are documented in this file.
 
+## - v2.3.3
+## - 2026-12-06
+### 🔧 Fixed
+- **Wisp Leaving the Screen:** Keep object targets and circling on screen, ignore off-screen plates, and stop reattaching to a plate after releasing it for moving off-screen or remaining unreadable.
+- **Skinnable Corpse Detection:** Recognize the localized skinning tooltip on visible corpse nameplates or hovered dead units, including when a corpse no longer has a nameplate.
+
 ## - v2.3.2
 ## - 2026-12-03
 ### 🔧 Fixed
+- **Wisp Camera Tracking:** Use the object nameplate's screen position when available, or follow its anchor directly, rather than estimating its position from the player's facing.
+- **Wisp Object Visits:** Allow visits to other objects after roaming from a restricted nameplate, with a shorter pause between visits.
+- **Wisp Departure:** Resume roaming from the Wisp's last position after an object visit, retaining the relative anchor when restricted plate coordinates cannot be read.
+- **Wisp Object Selection:** Keep following the same object during a visit instead of switching when another object appears; return to free flight if it disappears.
+- **False Wisp Node Detection:** Stop treating historical ProfessionMaster spawn locations as live objects; retain live minimap scans and standalone object-nameplate detection.
+- **Wisp Free Flight:** Limit time spent circling nearby objects and allow free flight before visiting objects again.
 - **Nameplate Indicator Position:** Anchor the percentage by its center rather than the edge of its large frame, keeping it close to the nameplate at different widget scales. The horizontal offset slider adjusts its default position from -100 to +100 pixels.
 
 ## - v2.3.1
